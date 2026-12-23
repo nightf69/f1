@@ -170,11 +170,16 @@ export class Acteur {
 
   /** Gestes filmés : remplace bras, buste et tête par ceux du joueur. */
   applyTrack(o, dt) {
-    const T = this.track; this.tw = damp(this.tw, T && T.ok ? 1 : 0, T && T.ok ? 9 : 4, dt); if (!T || this.tw < .01) return; const w = this.tw, f = this.f;
+    const brut = this.track; this.tw = damp(this.tw, brut && brut.ok ? 1 : 0, brut && brut.ok ? 9 : 4, dt); if (!brut || this.tw < .01) { this.suivi = null; return; } const T = this.lisser(brut, dt), w = this.tw, f = this.f;
     o.hips.x = lerp(o.hips.x, T.x * .55, w); o.hips.y -= T.duck * w; const cq = euler(clamp(T.pitch + .06, -.35, .95) + T.duck * .4, clamp(T.yaw, -1.35, 1.35), clamp(T.roll, -.6, .6)); o.chestQ.slerp(cq, w); o.hipsQ.slerp(euler(T.duck * .35, clamp(T.yaw, -1.2, 1.2) * .6 - sgn(this.lead) * .16, 0), w); o.headQ.slerp(euler(clamp(T.hp, -.5, .6), clamp(T.hy, -.9, .9), clamp(T.hr, -.6, .6)), w);
     // la main du joueur, reportée aux longueurs de bras du personnage
     const b = f.b, up = V().copy(b.spine01.rp).sub(b.root.rp).applyQuaternion(new THREE.Quaternion().slerpQuaternions(o.hipsQ, o.chestQ, .6)).add(o.hips);
     for (const s of S2) { const a = T.arm[s]; if (!a) continue; const m = w * a.w, sh = V().copy(b['upperarm01.' + s].rp).sub(b.spine01.rp).applyQuaternion(o.chestQ).add(up), A = f.arm[s], el = sh.clone().addScaledVector(a.u, A.L1), wr = el.clone().addScaledVector(a.f, A.L2); this.clear(wr, o, up); o.hand[s].lerp(wr, m); o.pole[s].lerp(el.clone().sub(sh).addScaledVector(V(sgn(s) * .12, -.25, 0), .4), m); const ex = clamp((a.ext - .62) / .3, 0, 1); o.back[s].lerp(V(sgn(s) * (1 - ex * 1.1), ex, .35 * (1 - ex)), m); }
+  }
+  /** La caméra donne 15 à 30 poses par seconde, l'écran 60 : on glisse de l'une à l'autre. */
+  lisser(T, dt) {
+    const c = a => a && { u: V().copy(a.u), f: V().copy(a.f), w: a.w, ext: a.ext }, L = this.suivi || (this.suivi = { x: T.x, duck: T.duck, pitch: T.pitch, yaw: T.yaw, roll: T.roll, hp: T.hp, hy: T.hy, hr: T.hr, arm: { L: c(T.arm.L), R: c(T.arm.R) } }), k = 1 - Math.exp(-26 * dt); for (const n of ['x', 'duck', 'pitch', 'yaw', 'roll', 'hp', 'hy', 'hr']) L[n] += (T[n] - L[n]) * k;
+    for (const s of S2) { const a = T.arm[s], b = L.arm[s]; if (!a) { L.arm[s] = null; continue; } if (!b) { L.arm[s] = c(a); continue; } for (const n of ['u', 'f']) { b[n].lerp(a[n], k); if (b[n].lengthSq() < .04) b[n].copy(a[n]); b[n].normalize(); } b.w += (a.w - b.w) * k; b.ext += (a.ext - b.ext) * k; } return L;
   }
   clear(p, o, up) { // le gant ne traverse ni la tête ni le torse
     const hd = V(0, this.f.info.eye[1] - .03, 0); hd.x = up.x + (o.chestQ.y * 0); const h = V(0, .28, .05).applyQuaternion(o.chestQ).add(up); const d = p.clone().sub(h), r = .205; if (d.lengthSq() < r * r) { if (d.z < .02) d.z = .02; d.setLength(r); p.copy(h).add(d); }

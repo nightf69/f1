@@ -16,7 +16,7 @@ async function juger(ms, corps) {
 }
 self.onmessage = async e => {
   const m = e.data;
-  if (m.type === 'init') { essais = m.essais || [['GPU', 'full'], ['GPU', 'lite'], ['CPU', 'lite']]; fige = !!m.essais; const err = await passer(0); self.postMessage(err ? { type: 'erreur', err } : { type: 'pret', sorte: nom() }); return; }
+  if (m.type === 'init') { essais = m.essais || [['GPU', 'full'], ['GPU', 'lite'], ['CPU', 'lite']]; fige = essais.length < 2; const err = await passer(0); self.postMessage(err ? { type: 'erreur', err } : { type: 'pret', sorte: nom() }); return; }
   if (m.type === 'image') {
     let r = null; const t0 = performance.now(), t = tMax = Math.max(tMax + 1, m.t); try { r = det.detectForVideo(m.image, t); } catch (x) { self.postMessage({ type: 'erreur', err: String(x && x.message || x) }); } m.image.close && m.image.close(); const ms = performance.now() - t0;
     const g = a => a && a[0] ? a[0].map(p => ({ x: p.x, y: p.y, z: p.z, visibility: p.visibility })) : null, lm = r && g(r.landmarks), wl = r && g(r.worldLandmarks); r && r.close && r.close();

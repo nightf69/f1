@@ -16,7 +16,7 @@ h1,h2,h3,.logo{font-family:var(--titre);font-weight:800;line-height:.95;text-wra
 .barre{height:calc(var(--u)*.6);width:min(100%,calc(var(--u)*34));background:#e9dfc826;overflow:hidden}.barre i{display:block;height:100%;width:100%;background:var(--velin);transform:scaleX(0);transform-origin:0 50%;transition:transform .15s linear}
 #titre,#fin,#perdu{align-items:safe center;background:linear-gradient(90deg,#14100df0 0,#14100dc4 30%,#14100d00 62%)}
 .colonne{display:flex;flex-direction:column;gap:calc(var(--u)*1.7);width:min(100%,calc(var(--u)*40))}.intro{font-size:calc(var(--u)*2.15);line-height:1.3;max-width:30em}
-.note{color:var(--gris);font-size:calc(var(--u)*1.45)}
+.note{color:var(--gris);font-size:calc(var(--u)*1.45)}.note.alarme{color:var(--or)}
 fieldset{border:0;padding:0;display:flex;align-items:center;gap:calc(var(--u)*.5)}legend{float:left;width:calc(var(--u)*9);color:var(--gris)}
 .choix label{cursor:pointer}.choix input{position:absolute;opacity:0}.choix span{display:block;padding:calc(var(--u)*.35) calc(var(--u)*1.1);border-bottom:calc(var(--u)*.2) solid #e9dfc82e;color:var(--gris)}.choix input:checked+span{color:var(--velin);border-color:var(--or);font-weight:600}.choix input:focus-visible+span{outline:2px solid var(--or);outline-offset:3px}
 .boutons{display:flex;flex-direction:column;align-items:flex-start;gap:calc(var(--u)*1)}.rang{display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;gap:calc(var(--u)*2.4)}

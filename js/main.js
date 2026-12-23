@@ -1,6 +1,6 @@
 // Chef d'orchestre : chargement, menus, entrées (caméra, téléphone, clavier), boucle de jeu, affichage.
 import * as THREE from 'three';
-import { Rendu, QUALITE } from './rendu.js';
+import { Rendu, QUALITE, ORDRE } from './rendu.js';
 import { Monde } from './monde.js';
 import { chargerModele, Perso } from './perso.js';
 import { Acteur } from './anim.js';
@@ -15,6 +15,7 @@ import { Camera, dessiner } from './pose.js';
 import { Hote } from './lien.js';
 import { Echauffement } from './echauffement.js';
 import { Marques } from './marques.js';
+import { essai, deviner, Reglage } from './reglage.js';
 
 const $ = id => document.getElementById(id), corps = document.body, params = new URLSearchParams(location.search), clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
 const memo = { lire: k => { try { return localStorage.getItem('rodeur-' + k); } catch { return null; } }, ecrire: (k, v) => { try { localStorage.setItem('rodeur-' + k, v); } catch { } } };
@@ -29,30 +30,47 @@ async function charger() {
   let n = 0; const total = 17, pas = t => { n++; $('ch-barre').style.transform = `scaleX(${Math.min(1, n / total)})`; if (t) $('ch-texte').textContent = t; };
   try {
     await Promise.all([document.fonts.load('800 40px "Grenze Gotisch"'), document.fonts.load('600 40px Grenze')]).catch(() => { });
-    const nom = params.get('qualite') || memo.lire('qualite') || (/Mobi|Android/.test(navigator.userAgent) ? 'basse' : 'haute'); qualite = QUALITE[nom] ? nom : 'moyenne'; R = new Rendu($('scene'), { ...QUALITE[qualite] }); R.taille(innerWidth, innerHeight); M = new Monde(R);
-    const [, reseau, ...l] = await Promise.all([M.charger(() => pas()), Reseau.charger('modeles/coups.json'), ...['heros', 'brigand', 'archer', 'colosse', 'chef'].map(n => chargerModele(n).then(m => (pas(), m)))]), modeles = Object.fromEntries(l.map(m => [m.nom, m])); pas('Mise en place des personnages'); await new Promise(r => setTimeout(r, 20));
-    P = new Acteur(new Perso(modeles.heros), { player: true, sol: (x, z) => M.hauteur(x, z) }); R.scene.add(P.f.group); const io = { son, ecran: evenement }; C = new Combat(R, M, P, modeles, io); N = new Niveau(R, M, C, io); K = new Cadre(R.camera, C, M); cape = new Cape(P, R.scene, M); D = new Detect(geste, reseau); marques = new Marques($('marques'), C, R.camera);
-    pas('Mise en lumière'); await new Promise(r => setTimeout(r, 20)); N.aller(0); C.animer(1 / 60); poser(); K.aller('titre', true); for (let i = 0; i < 4; i++) tour(1 / 60); R.renderer.compile(R.scene, R.camera); image(1 / 60); pas(); await new Promise(r => setTimeout(r, 60)); ecran('titre'); requestAnimationFrame(boucle);
+    carte = essai(); const force = params.get('qualite') || memo.lire('image'), auto = !QUALITE[force], su = memo.lire('auto'); qualite = auto ? QUALITE[su] ? su : deviner(carte) : force; const q = { ...QUALITE[qualite] }; R = new Rendu($('scene'), q); R.taille(innerWidth, innerHeight); M = new Monde(R);
+    const [, reseau, ...l] = await Promise.all([M.charger(() => pas()), Reseau.charger('modeles/coups.json'), ...['heros', 'brigand', 'archer', 'colosse', 'chef'].map(n => chargerModele(n, { leger: n === 'heros' ? q.leger : q.sbires, aniso: q.simple ? 1 : q.direct ? 2 : 4 }).then(m => (pas(), m)))]), modeles = Object.fromEntries(l.map(m => [m.nom, m])); pas('Mise en place des personnages'); await new Promise(r => setTimeout(r, 20));
+    P = new Acteur(new Perso(modeles.heros), { player: true, sol: (x, z) => M.hauteur(x, z) }); R.scene.add(P.f.group); const io = { son, ecran: evenement }; C = new Combat(R, M, P, modeles, io); N = new Niveau(R, M, C, io); K = new Cadre(R.camera, C, M); cape = new Cape(P, R.scene, M); D = new Detect(geste, reseau); marques = new Marques($('marques'), C, R.camera, q.direct ? 1 : 2);
+    pas('Mise en lumière'); await new Promise(r => setTimeout(r, 20)); N.aller(0); C.animer(1 / 60); poser(); K.aller('titre', true); for (let i = 0; i < 4; i++) tour(1 / 60); await prechauffer(modeles); reglage = new Reglage(R, qualite, image);
+    if (!carte.logiciel) { pas('Réglage de l’image pour ta carte graphique'); await new Promise(r => setTimeout(r, 30)); C.passer('jeu'); K.aller('jeu', true); P.yaw = K.yaw = Math.PI; for (let i = 0; i < 6; i++) tour(1 / 60); const ok = reglage.eprouver(), i = ORDRE.indexOf(qualite), autre = !ok ? ORDRE[i - 1] : reglage.mesure.plein < 3.2 && !su ? ORDRE[i + 1] : null, essais = +(session.lire('essais') || 0); poser(); K.aller('titre', true); for (let i = 0; i < 4; i++) tour(1 / 60);
+      if (auto) { if (autre && essais < 3) { memo.ecrire('auto', autre); session.ecrire('essais', essais + 1); $('ch-texte').textContent = 'Réglage de l’image pour ta carte graphique'; location.reload(); return; } memo.ecrire('auto', qualite); } session.ecrire('essais', 0); } else reglage.taille(.5);
+    $('carte').hidden = !carte.logiciel; image(1 / 60); pas(); await new Promise(r => setTimeout(r, 60)); choixImage(); ecran('titre'); requestAnimationFrame(boucle);
   } catch (e) { console.error(e); $('ch-texte').textContent = 'Le chargement a échoué (' + (e.message || e) + '). Recharge la page.'; }
+}
+/** Dessine une fois tout ce que la partie montrera : matières compilées et textures envoyées avant de jouer, pas en plein combat. */
+async function prechauffer(modeles) {
+  const v = R.camera.getWorldDirection(new THREE.Vector3()), L = Object.values(modeles).map((m, i) => { const p = new Perso(m); p.group.position.copy(R.camera.position).addScaledVector(v, 4 + i * .6); p.group.position.y -= 1; R.scene.add(p.group); return p; }), vus = [];
+  R.scene.traverse(o => { if (o.isMesh || o.isPoints) { vus.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; } }); if (R.composer) R.renderer.setRenderTarget(R.composer.renderTarget1); try { await R.renderer.compileAsync(R.scene, R.camera); } catch { } R.renderer.setRenderTarget(null); const e = R.ech; R.ech = .25; R.taille(innerWidth, innerHeight); image(1 / 60); image(1 / 60); for (const [o, a, b] of vus) { o.visible = a; o.frustumCulled = b; } for (const p of L) p.group.removeFromParent(); R.ech = e; R.taille(innerWidth, innerHeight);
 }
 /** Le héros au repos à l'entrée du bois, sans personne autour : accueil et essais des gestes. */
 function poser() { N.aller(0); C.vider(); C.passer('attente'); P.setState('repos'); P.pos.set(-1.7, 0, 100); P.pos.y = M.hauteur(-1.7, 100); P.last.copy(P.pos); P.yaw = Math.PI; }
 
 // ------------------------------------------------------------------ boucle
-let t0 = 0, moy = 16, images = 0, qualite = 'moyenne', dernierReglage = 0, temps = 0;
+const coin = { x: 0, z: 0, t: 0, t0: -9, fuite: 0, recul: false };
+let t0 = 0, qualite = 'moyenne', temps = 0, carte = null, reglage = null, calcul = 0;
+const session = { lire: k => { try { return sessionStorage.getItem('rodeur-' + k); } catch { return '9'; } }, ecrire: (k, v) => { try { sessionStorage.setItem('rodeur-' + k, v); } catch { } } };
 function tour(dt) {
   if (enPause) return; const g = C.update(dt); if (C.mode !== 'attente') N.maj(g); else if (ou() === 'calibrage') imiter(dt); C.animer(g, cape); K.update(dt); M.maj(g, R.camera, P.pos); R.maj(g); if (!(cine > 0) || (cine -= dt) > 0) return; cine = 0; K.aller('jeu');
 }
 function image(dt) { R.suivre(P.pos); R.foyer = K.foyer; R.dessiner(dt); }
+/** Le jeu garde sa vitesse même si l'image ne suit pas : une image longue compte pour plusieurs pas. */
 function boucle(t) {
-  requestAnimationFrame(boucle); const brut = (t - t0) / 1000; t0 = t; if (brut > .5 || brut <= 0) return; const dt = Math.min(brut, .05); temps += dt; entrees(dt); tour(dt); image(dt); if (ou() === 'jeu') { jauges(); ambiance(dt); marques.dessiner(enPause ? 0 : dt, filme()); } son.ambiance(P.pos, M.inf.points.feux); vues(t); adapter(brut * 1000, t);
+  requestAnimationFrame(boucle); const brut = (t - t0) / 1000; t0 = t; if (brut <= 0) return; const d0 = performance.now(), dt = Math.min(brut, .2), n = Math.ceil(dt / .034); temps += dt; entrees(dt); for (let i = 0; i < n; i++) tour(dt / n); image(dt); if (ou() === 'jeu') { jauges(); ambiance(dt); marques.dessiner(enPause ? 0 : dt, filme()); } son.ambiance(P.pos, M.inf.points.feux); vues(t); calcul += (performance.now() - d0 - calcul) * .05; if (brut < 1) adapter(brut * 1000, t);
 }
-/** Baisse la définition, puis les effets, si l'ordinateur ne suit pas. */
+/** Ajuste la définition à ce que l'ordinateur tient vraiment. */
 function adapter(ms, t) {
-  moy += (Math.min(ms, 120) - moy) * .04; images++; if (images < 90 || t - dernierReglage < 1800) return; const f = R.ech || 1, regler = v => { R.ech = v; R.taille(innerWidth, innerHeight); dernierReglage = t; };
-  if (mode === 'pc' && cam?.actif && cam.ips > 0 && cam.ips < 16 && f > .6 && t - dernierReglage > 3000) { R.bute = true; return regler(Math.max(.6, f * .85)); } // la lecture du corps passe avant l'image
-  if (moy > 21 && f > .55) { regler(Math.max(.55, f * .86)); moy = 16; } else if (moy < 17.4 && f < 1 && !R.bute) { regler(Math.min(1, f * 1.08)); R.bute = R.ech >= 1; dernierReglage = t + 4000; }
-  else if (moy > 30 && f <= .56 && qualite !== 'basse') { const suite = qualite === 'haute' ? 'moyenne' : 'basse'; if (memo.lire('qualite') !== suite) { memo.ecrire('qualite', suite); alerte('Graphismes réduits au prochain lancement : ton appareil peine.'); } dernierReglage = t + 60000; }
+  reglage.suivre(ms, t); if (reglage.lent > 6 && qualite !== ORDRE[0]) { reglage.lent = 0; const suite = ORDRE[ORDRE.indexOf(qualite) - 1]; if (QUALITE[memo.lire('image')]) return; memo.ecrire('auto', suite); alerte('Ton PC peine. Image plus légère au prochain lancement, ou tout de suite dans le menu pause.', 7000); }
+}
+const NOMS = { legere: 'légère', basse: 'simple', moyenne: 'belle', haute: 'maximale' };
+/** Une ligne lisible à l'écran, pour savoir ce qui freine. */
+function mesures() {
+  const d = R.renderer.domElement, i = reglage; return `Image ${NOMS[qualite]}, ${d.width} × ${d.height}, ${Math.round(i.fps)} par seconde (calcul ${calcul.toFixed(0)} ms, pires ${Math.round(i.pire)} ms). ` + (mode === 'pc' && cam?.ips ? `Caméra lue ${Math.round(cam.ips)} fois par seconde (${cam.sorte || '?'}, ${Math.round(cam.ms)} ms). ` : '') + `Carte : ${carte.nom || 'inconnue'}.`;
+}
+/** Menu pause : changer de qualité recharge la page, la partie reprend à la scène atteinte. */
+function choixImage() {
+  const v = memo.lire('image') || 'auto'; for (const x of document.querySelectorAll('input[name=image]')) { x.checked = x.value === v; x.onchange = () => { memo.ecrire('image', x.value); if (x.value === 'auto') memo.ecrire('auto', ''); session.ecrire('essais', 0); if (params.has('qualite')) { params.delete('qualite'); location.search = params; } else location.reload(); }; }
 }
 
 // ------------------------------------------------------------------ affichage pendant le jeu
@@ -121,7 +139,9 @@ function entrees(dt) {
   }
   const vu = performance.now() - dernierPoint < 600 && D.track.ok, A = D.arc, Q = D.marche; E.filme = vu; E.garde = vu ? D.garde : 0; E.x = vu ? D.x : 0; E.bas = vu ? D.bas : 0; P.track = vu ? D.track : null; E.v = vu ? Q.v : 0; P.phJoueur = vu && Q.actif ? D.phase : null; P.bras = vu && Q.actif ? clamp(.55 + Q.amp * .8, .7, 1.3) : 1;
   // on tourne en se penchant ; droit, le chemin ramène vers l'avant
-  const but = Math.atan2(N.chemin(P.pos.z - 5, P.pos.x) - P.pos.x, -5), l = D.vire; E.cap = P.yaw + l * .24 + ecart(P.yaw, but) * .20 * clamp(1 - Math.abs(l) * 3, 0, 1);
+  const but = Math.atan2(N.chemin(P.pos.z - 5, P.pos.x) - P.pos.x, -5), l = D.vire, [cx, lx] = M.couloir(P.pos.z - 4), serre = .20 + .6 * clamp(Math.abs(P.pos.x - cx) - lx + .8, 0, 1); /* le passage se resserre devant : on se recentre plus vite */ E.cap = P.yaw + l * .24 + ecart(P.yaw, but) * serre * clamp(1 - Math.abs(l) * 3, 0, 1);
+  // coincé contre un pilier ou un rocher : on se tourne vers le milieu du chemin le temps de le contourner
+  const pas = Math.hypot(P.pos.x - coin.x, P.pos.z - coin.z); coin.x = P.pos.x; coin.z = P.pos.z; coin.t = E.v > .8 && !C.enCombat && pas < E.v * dt * .4 ? coin.t + dt : Math.max(0, coin.t - dt * 2); if (coin.t > .35 && coin.fuite <= 0) { coin.recul = coin.t0 > temps - 3; coin.t0 = temps; coin.t = 0; coin.fuite = coin.recul ? 1.5 : .7; } if ((coin.fuite -= dt) > 0) { const c = N.chemin(P.pos.z, P.pos.x) - P.pos.x; if (Math.abs(c) > .8) E.cap = Math.atan2(c, coin.recul ? 4 : -.8); }
   if (vu && A.actif && C.arcPossible()) {
     if (!arcK) { const c = cibler(C.cible && C.enCombat ? P.yaw : K.yaw, 1.3); arcK = { yaw: c ? c.yaw : K.yaw, pitch: c ? c.pitch : .02 }; } let y = arcK.yaw + A.dx, p = clamp(arcK.pitch + A.dy, -.8, .85); const c = cibler(y, .24); if (c) { const k = clamp(1 - Math.hypot(ecart(y, c.yaw), p - c.pitch) / .20, 0, 1) * .85; y += ecart(y, c.yaw) * k; p = lerp(p, c.pitch, k); } E.arc = true; E.yaw = y; E.pitch = p; E.tension = A.tension;
   } else { E.arc = false; arcK = null; }
@@ -171,13 +191,13 @@ function reprendre() { son.valider(); entrerScene(N.i); capturer(); }
 function rejouer() { son.valider(); commencer(0); }
 function accueil() { liberer(); enPause = false; cine = 0; son.c?.resume(); son.musique('balade'); son.sourd(false); ech = null; cam?.fermer(); hote?.fermer(); hote = null; points = null; P.track = null; P.tapis = 0; P.phJoueur = null; mode = 'clavier'; corps.classList.remove('filme'); poser(); K.aller('titre', true); departs(); ecran('titre'); verrou?.release?.().catch(() => { }); verrou = null; }
 function departs() { const i = sauvee(); $('departs').hidden = !i; if (i) $('t-suite').textContent = SCENES[i].nom; }
-function pause(oui) { if (oui === enPause) return; enPause = oui; ecran(oui ? 'pause' : 'jeu'); if (oui) liberer(); else capturer(); clic = false; if (son.c) oui ? son.c.suspend() : son.c.resume(); }
+function pause(oui) { if (oui === enPause) return; enPause = oui; if (oui) $('mesures').textContent = mesures(); ecran(oui ? 'pause' : 'jeu'); if (oui) liberer(); else capturer(); clic = false; if (son.c) oui ? son.c.suspend() : son.c.resume(); }
 function erreur(titre, texte, encore) { $('e-titre').textContent = titre; $('e-texte').textContent = texte; $('e-encore').onclick = encore; ecran('erreur'); }
 const CAUSES = { NotAllowedError: ['La caméra est bloquée', 'Le navigateur a refusé l’accès. Clique sur l’icône de caméra ou de cadenas dans la barre d’adresse, autorise la caméra, puis réessaie.'], NotFoundError: ['Aucune caméra trouvée', 'Branche une webcam, ou joue avec le téléphone comme caméra.'], NotReadableError: ['La caméra est déjà prise', 'Une autre application l’utilise (visioconférence, enregistrement). Ferme-la, puis réessaie.'] };
 let cameras = [], iCam = -1;
 async function jouerPC(id) {
   son.demarrer(); mode = 'pc'; D.reset(); calibrer(); $('cal-titre').textContent = 'Ouverture de la caméra'; $('cal-aide').textContent = 'Le navigateur te demande l’autorisation.';
-  try { cam = cam || new Camera($('video'), lirePoints); if (params.get('lecture')) cam.essais = [params.get('lecture').split('-')]; await cam.ouvrir({ id: id || memo.lire('camera') || undefined }); if (mode !== 'pc') return cam.fermer(); cameras = await Camera.liste(); $('cal-camera').hidden = cameras.length < 2; const act = cam.flux.getVideoTracks()[0]?.getSettings?.().deviceId; iCam = cameras.findIndex(c => c.deviceId === act); $('cal-titre').textContent = 'Préparation de la lecture du corps'; $('cal-aide').textContent = 'Quelques secondes la première fois.'; await cam.demarrer(params.get('lecteur') || 'full'); if (mode === 'pc') ech?.afficher(); }
+  try { cam = cam || new Camera($('video'), lirePoints); cam.essais = params.get('lecture') ? [params.get('lecture').split('-')] : R.q.direct ? [['CPU', 'lite'], ['GPU', 'lite']] : null; await cam.ouvrir({ id: id || memo.lire('camera') || undefined }); if (mode !== 'pc') return cam.fermer(); cameras = await Camera.liste(); $('cal-camera').hidden = cameras.length < 2; const act = cam.flux.getVideoTracks()[0]?.getSettings?.().deviceId; iCam = cameras.findIndex(c => c.deviceId === act); $('cal-titre').textContent = 'Préparation de la lecture du corps'; $('cal-aide').textContent = 'Quelques secondes la première fois.'; await cam.demarrer(params.get('lecteur') || 'full'); if (mode === 'pc') ech?.afficher(); }
   catch (e) { console.error(e); cam?.fermer(); if (mode !== 'pc') return; const c = CAUSES[e.name] || (e.message === 'camera-absente' ? ['Caméra indisponible ici', 'Ce navigateur ne donne pas accès à la caméra. Il faut une adresse en https et un navigateur récent.'] : ['La lecture du corps n’a pas démarré', String(e.message || e)]); erreur(...c, () => jouerPC(id)); }
 }
 async function jouerTel() {

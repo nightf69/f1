@@ -5,7 +5,7 @@ export class Camera {
   static async liste() { try { return (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); } catch { return []; } }
   async ouvrir({ id, face = 'user', portrait = false } = {}) {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('camera-absente'); this.fermer();
-    const taille = portrait ? { width: { ideal: 480 }, height: { ideal: 640 } } : { width: { ideal: 640 }, height: { ideal: 480 } }; const q = { audio: false, video: { ...taille, frameRate: { ideal: 60, min: 15 }, ...(id ? { deviceId: { exact: id } } : { facingMode: face }) } };
+    const taille = portrait ? { width: { ideal: 480 }, height: { ideal: 640 } } : { width: { ideal: 640 }, height: { ideal: 480 } }; const q = { audio: false, video: { ...taille, frameRate: { ideal: 30, min: 12 }, ...(id ? { deviceId: { exact: id } } : { facingMode: face }) } };
     try { this.flux = await navigator.mediaDevices.getUserMedia(q); } catch (e) { if (e.name === 'OverconstrainedError' || (id && e.name === 'NotFoundError')) this.flux = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: face } }); else throw e; }
     this.v.srcObject = this.flux; this.v.muted = true; this.v.playsInline = true; await this.v.play(); return this.flux;
   }
@@ -14,8 +14,9 @@ export class Camera {
     this.actif = true; this.libre = true; this.boucle();
   }
   boucle(n = this.tour = (this.tour || 0) + 1) { if (!this.actif || n !== this.tour) return; const f = () => { if (n !== this.tour) return; this.image(); this.boucle(n); }; if (this.v.requestVideoFrameCallback) this.v.requestVideoFrameCallback(f); else setTimeout(() => requestAnimationFrame(f), 8); }
+  /** Trente lectures par seconde suffisent : le reste du temps de calcul revient à l'image. */
   async image() {
-    if (!this.libre || !this.v.videoWidth) return; this.libre = false; const t = performance.now(); this.asp = this.v.videoWidth / this.v.videoHeight; this.tEnvoi = t;
+    const t = performance.now(); if (!this.libre || !this.v.videoWidth || t - (this.tEnvoi || 0) < 24) return; this.libre = false; this.asp = this.v.videoWidth / this.v.videoHeight; this.tEnvoi = t;
     try { const im = await createImageBitmap(this.v); this.tt = Math.max((this.tt || 0) + 1, Math.round(t)); this.w.postMessage({ type: 'image', image: im, t: this.tt }, [im]); } catch { this.libre = true; }
   }
   recu(m) { if (m.type === 'reglage') { this.sorte = m.sorte; return; } if (m.type === 'erreur') { this.libre = true; this.err = m.err; return; } if (m.type !== 'points') return; this.libre = true; this.n++; const n = performance.now(); this.ms += (m.ms - this.ms) * .1; this.lat = n - this.tEnvoi; if (n - this._t0 > 1000) { this.ips = this.n * 1000 / (n - this._t0); this.n = 0; this._t0 = n; } this.on({ wl: m.wl, lm: m.lm, asp: this.asp, t: m.t / 1000 }); }

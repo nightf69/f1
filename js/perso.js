@@ -49,15 +49,15 @@ export function habiller(m, u, cle, { peau = false, tissu = false, poil = false 
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), texL = new THREE.TextureLoader(), POILS = { heros: 0x2a190e, brigand: 0x140d09, archer: 0x1b110a, colosse: 0x5a2410, chef: 0x6a0d0c };
 /** Charge un modèle une fois ; `new Perso(modele)` en tire autant d'exemplaires qu'on veut. */
-export async function chargerModele(nom, { aniso = 4, pas = () => { } } = {}) {
+export async function chargerModele(nom, { aniso = 4, leger = false, pas = () => { } } = {}) {
   const T = (k, srgb) => texL.loadAsync(`${BASE}${nom}_${k}.webp`).then(t => { t.flipY = false; t.anisotropy = aniso; if (srgb) t.colorSpace = THREE.SRGBColorSpace; pas(); return t; });
-  const [g, info, sc, so, sn, gc, go, gn, ey] = await Promise.all([loader.loadAsync(`${BASE}${nom}.glb`).then(x => (pas(), x)), fetch(`${BASE}${nom}.json`).then(r => r.json()), T('corps_col', 1), T('corps_orm'), T('corps_nor'), T('tenue_col', 1), T('tenue_orm'), T('tenue_nor'), T('oeil', 1)]);
+  const [g, info, sc, so, sn, gc, go, gn, ey] = await Promise.all([loader.loadAsync(`${BASE}${nom}${leger ? '_leger' : ''}.glb`).then(x => (pas(), x)), fetch(`${BASE}${nom}.json`).then(r => r.json()), T('corps_col', 1), T('corps_orm'), T('corps_nor'), T('tenue_col', 1), T('tenue_orm'), T('tenue_nor'), T('oeil', 1)]);
   return { nom, scene: g.scene, info, t: { sc, so, sn, gc, go, gn, ey } };
 }
 
 export class Perso {
   constructor(M) {
-    const t = M.t, scene = clone(M.scene); this.name = M.nom; this.info = M.info; this.group = new THREE.Group(); this.group.add(scene);
+    const t = M.t, scene = clone(M.scene); this.name = M.nom; this.info = M.info; this.group = new THREE.Group(); this.group.renderOrder = -1; this.group.add(scene);
     const u = this.u = { uTime: { value: 0 }, uSSS: { value: V(.42, .17, .11) }, uSway: { value: V() }, uSol: { value: 1 }, uAmb: { value: 1 }, uChoc: { value: 0 }, uFondu: { value: 0 } }, n2 = k => new THREE.Vector2(k, k), S = o => new THREE.MeshStandardMaterial(o);
     const peau = habiller(S({ map: t.sc, aoMap: t.so, roughnessMap: t.so, normalMap: t.sn, normalScale: n2(.8), metalness: 0, roughness: 1 }), u, 'peau', { peau: true });
     const tenue = habiller(S({ map: t.gc, aoMap: t.go, roughnessMap: t.go, metalnessMap: t.go, normalMap: t.gn, normalScale: n2(1), metalness: 1, roughness: 1, aoMapIntensity: .55, side: THREE.DoubleSide }), u, 'tenue', { tissu: true });

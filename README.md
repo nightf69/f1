@@ -31,11 +31,19 @@ L'image reste dans l'appareil qui filme. Avec le téléphone, seules les positio
 
 ## Précision de la lecture
 
-Les essais ont été faits avec une personne virtuelle filmée par une caméra virtuelle et lue par MediaPipe. Personne n'a encore joué devant une vraie caméra. Sur 274 secondes de film, la marche est reconnue sur 95 % des images, la course sur toutes, 28 arcs sur 30 sont vus et aucune flèche ne part toute seule. Le rôdeur démarre environ une demi-seconde après le premier balancement et s'arrête trois quarts de seconde après le dernier. La lecture des coups vient du jeu de boxe, qui en donne les chiffres.
+Les essais ont été faits avec une personne virtuelle filmée par une caméra virtuelle et lue par MediaPipe. Ces chiffres ne viennent donc pas d'une vraie webcam. Sur 274 secondes de film, la marche est reconnue sur 95 % des images, la course sur toutes, 28 arcs sur 30 sont vus et aucune flèche ne part toute seule. Le rôdeur démarre environ une demi-seconde après le premier balancement et s'arrête trois quarts de seconde après le dernier. La lecture des coups vient du jeu de boxe, qui en donne les chiffres.
+
+## Si le jeu rame
+
+Au chargement, le jeu chronomètre la carte graphique et choisit une qualité d'image. La page peut se recharger une ou deux fois au premier lancement, le temps de trouver la bonne. En partie, il baisse la définition dès que des images arrivent en retard et la remonte quand il y a de la marge.
+
+Le menu pause permet de choisir l'image à la main : légère, simple, belle ou maximale. Il affiche aussi les images par seconde, les lectures de la caméra par seconde et le nom de la carte graphique.
+
+Si l'accueil prévient que la 3D est calculée sans la carte graphique, active l'accélération graphique dans les paramètres du navigateur, rubrique Système. Un PC portable sur batterie peut aussi brider le navigateur : branche-le.
 
 ## Réglages dans l'adresse
 
-`?qualite=haute`, `moyenne` ou `basse` fixe la qualité d'image. Sans ce réglage, le jeu part en haute, baisse la définition si le PC peine, puis choisit une qualité plus basse au lancement suivant.
+`?qualite=haute`, `moyenne`, `basse` ou `legere` fixe la qualité d'image.
 
 `?lecture=CPU-lite` force la lecture du corps sur le processeur, utile si la carte graphique pose problème. Autres valeurs : `GPU-full`, `GPU-lite`, `CPU-full`.
 
@@ -53,9 +61,9 @@ Puis ouvre http://localhost:8000. La caméra du téléphone exige une adresse en
 
 ## Le code
 
-`js/main.js` tient les écrans, les entrées et la boucle. `rendu.js` fait l'image, `monde.js` le décor, `perso.js` et `anim.js` les personnages et leurs mouvements, `arc.js` l'arc, les flèches et la cape. `combat.js` contient les règles et les adversaires, `niveau.js` les neuf scènes, `camera.js` les cadrages, `marques.js` les repères dessinés sur l'image. `pose.js` ouvre la webcam, `detect.js` transforme les points du corps en gestes. `lien.js` relie le téléphone.
+`js/main.js` tient les écrans, les entrées et la boucle. `rendu.js` fait l'image, `monde.js` le décor, `perso.js` et `anim.js` les personnages et leurs mouvements, `arc.js` l'arc, les flèches et la cape. `combat.js` contient les règles et les adversaires, `niveau.js` les neuf scènes, `camera.js` les cadrages, `marques.js` les repères dessinés sur l'image. `reglage.js` choisit la qualité d'image. `pose.js` ouvre la webcam, `detect.js` transforme les points du corps en gestes. `lien.js` relie le téléphone.
 
-`outils/` contient les scripts qui ont fabriqué les personnages, le décor et les sons, et le banc d'essai des gestes (`outils/gestes/`). Le jeu n'en a pas besoin. `outils/version_clavier.py` prépare une copie sans caméra, pour les pages qui interdisent la webcam.
+`outils/` contient les scripts qui ont fabriqué les personnages, le décor et les sons, et le banc d'essai des gestes (`outils/gestes/`). Le jeu n'en a pas besoin. `outils/alleger.mjs` fabrique les modèles allégés (`modeles/*_leger.glb`). `outils/version_clavier.py` prépare une copie sans caméra, pour les pages qui interdisent la webcam.
 
 ## Sources
 
