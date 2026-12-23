@@ -30,7 +30,7 @@ THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
 export class Rendu {
   constructor(canvas, q) {
     this.q = q; const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
-    r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = 1.5; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false;
+    r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = 1.72; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false;
     this.scene = new THREE.Scene(); this.scene.fog = new THREE.FogExp2(0xffffff, .0048); this.camera = new THREE.PerspectiveCamera(48, 16 / 9, .08, 420); this.shake = 0; this.time = 0; this.foyer = 6;
     this.ciel(); this.lumieres(); this.particules();
   }
@@ -69,7 +69,7 @@ export class Rendu {
   /** sorte : sang-froid du jeu, pas de sang : sueur, poussière, éclats de bois, braises. */
   jet(p, dir, n, { v = 3, t = .012, c = [.9, .95, 1], g = 8.5, vie = [.35, .8], flou = false, a = .85, ouvert = .35 } = {}) { for (let i = 0; i < n; i++) { const k = this.pi = (this.pi + 1) % this.NP; this.pp.set([p.x + rnd(-1, 1) * (flou ? .12 : .02), p.y + rnd(-1, 1) * (flou ? .06 : .02), p.z + rnd(-1, 1) * (flou ? .12 : .02)], k * 3); this.pv.set([dir.x * v * rnd(.3, 1.1) + rnd(-1, 1) * v * ouvert, dir.y * v * rnd(.3, 1) + rnd(-.3, .9) * v * ouvert, dir.z * v * rnd(.3, 1.1) + rnd(-1, 1) * v * ouvert], k * 3); this.pm[k] = rnd(...vie); this.pl[k] = 1; this.pg[k] = g; this.pa[k] = a; const q = rnd(.8, 1.15); this.pt.set([c[0] * q, c[1] * q, c[2] * q, (flou ? 1 : -1) * t * rnd(.5, 1.5) * 1], k * 4); } }
   poussiere(p, n = 14, t = .5) { this.jet(p, V(0, .35, 0), n, { v: 1.3, t, c: [.62, .54, .42], g: -.15, vie: [.6, 1.3], flou: true, a: .5, ouvert: .8 }); }
-  impact(p, force, pare) { const h = this.eclats[this.iE = (this.iE + 1) % 4], u = h.material.uniforms; h.position.copy(p); h.scale.setScalar(.34 + force * .5); u.k.value = pare ? .3 : .6; u.c.value.setRGB(...(pare ? [.55, .72, 1] : [1, .82, .55])); u.a.value = rnd(6); h.visible = true; }
+  impact(p, force, pare) { const h = this.eclats[this.iE = (this.iE + 1) % 4], u = h.material.uniforms; h.position.copy(p); h.scale.setScalar(.27 + force * .42); u.k.value = pare ? .3 : .6; u.c.value.setRGB(...(pare ? [.55, .72, 1] : [1, .82, .55])); u.a.value = rnd(6); h.visible = true; }
   lancerOnde(p) { this.onde.position.copy(p); this.onde.position.y += .06; this.onde.visible = true; this.ondeT = 0; }
 
   composer_(w, h) {
