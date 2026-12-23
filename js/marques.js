@@ -16,8 +16,8 @@ export class Marques {
     const g = this.x, C = this.C, P = C.P, u = this.u; g.setTransform(this.d, 0, 0, this.d, 0, 0); g.clearRect(0, 0, this.w, this.h); if (C.mode !== 'jeu') { this.f.length = 0; return; }
     for (const e of C.E) {
       if (!e.vivant || e.etat === 'repos') { e.menace = 0; e.visee = 0; continue; } e.menace = Math.max(0, (e.menace || 0) - dt); e.visee = Math.max(0, (e.visee || 0) - dt); if (!e.A.p && !e.menace) e.menace = 0; const h = e.f.headCenter(this.t || (this.t = new THREE.Vector3())), y = h.y; h.y += .34; const p = this.place(h); h.y = y;
-      if (e.menace > 0 && e.A.p) { const k = 1 - e.menace / (e.menace0 || 1); p.dehors ? this.pointe(p, u * 2.4, ROUGE) : this.losange(p.x, p.y, u * 1.15, k, ROUGE); }
-      else if (e.visee > 0) p.dehors ? this.pointe(p, u * 1.9, OR) : this.losange(p.x, p.y, u * .95, 1 - e.visee / 1.75, OR); else if (p.dehors && e.etat === 'actif' && e.A.pos.distanceTo(P.pos) < 24) this.pointe(p, u * 1.3, VELIN, false);
+      if (e.menace > 0 && e.A.p) { const k = 1 - e.menace / (e.menace0 || 1); p.dehors ? this.pointe(p, u * 2.4, ROUGE) : this.losange(p.x, p.y, u * 1.5, k, ROUGE); }
+      else if (e.visee > 0) p.dehors ? this.pointe(p, u * 1.9, OR) : this.losange(p.x, p.y, u * 1.2, 1 - e.visee / 1.75, OR); else if (p.dehors && e.etat === 'actif' && e.A.pos.distanceTo(P.pos) < 24) this.pointe(p, u * 1.3, VELIN, false);
     }
     // flèche en vol : un cercle se referme sur le tireur, puis il est trop tard
     for (const f of this.f) { f.t -= dt; if (f.t < -.05 || !f.e.f) { f.fin = true; continue; } const p = this.place(f.e.f.headCenter(new THREE.Vector3())); if (p.dehors) this.pointe(p, u * 2.4, ROUGE); g.beginPath(); g.arc(p.x, p.y, u * (1.2 + 5 * Math.max(0, f.t / f.t0)), 0, TAU); g.lineWidth = u * .28; g.strokeStyle = ROUGE; g.stroke(); } this.f = this.f.filter(f => !f.fin);

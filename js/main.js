@@ -21,7 +21,7 @@ const memo = { lire: k => { try { return localStorage.getItem('rodeur-' + k); } 
 const son = new Son(); let R, M, P, C, N, K, D, cape, marques, mode = 'clavier', cam, hote, ech, points = null, enPause = false, verrou = null, dernierPoint = 0, depart = 0, cine = 0;
 
 const ou = () => corps.dataset.ecran, ecran = n => { if (ou() === n) return; corps.dataset.ecran = n; const f = document.querySelector(`#${n} button.grand, #${n} button`); if (f && n !== 'calibrage' && n !== 'jeu') f.focus({ preventScroll: true }); };
-const relancer = (el, cl = 'va') => { el.classList.remove(cl); void el.offsetWidth; el.classList.add(cl); }, filme = () => mode !== 'clavier';
+const fr = t => t.replace(/ ([:!?»])/g, '\u00a0$1'), relancer = (el, cl = 'va') => { el.classList.remove(cl); void el.offsetWidth; el.classList.add(cl); }, filme = () => mode !== 'clavier';
 
 // ------------------------------------------------------------------ chargement
 async function charger() {
@@ -67,7 +67,7 @@ let calme = 0;
 function ambiance(dt) { if (avT > 0) avT = Math.max(0, avT - dt); if (C.mode === 'perdu' || C.mode === 'attente') return; const chef = C.boss?.vivant && C.boss.etat !== 'repos', actif = C.E.some(e => e.vivant && e.etat !== 'repos'); calme = actif ? 0 : calme + dt; if (N.etat === 'gagnee' && N.i === SCENES.length - 1) return; if (chef || cine) son.musique('chef'); else if (actif) son.musique('combat'); else if (calme > 3.5) son.musique('balade'); }
 let al = '', alT = 0; function alerte(m, d = 5000) { $('h-alerte').textContent = al = m; clearTimeout(alT); alT = setTimeout(() => { $('h-alerte').textContent = al = ''; }, d); }
 const mot = $('mot'), grand = $('grand'), dire = (t, d = 1.5, s = '') => { grand.textContent = t; if (s) { const x = document.createElement('small'); x.textContent = s; grand.append(x); } grand.style.setProperty('--d', d + 's'); relancer(grand); };
-let lieuT = 0; function lieu(nom, aide = '', d = 7000) { $('l-nom').textContent = nom; $('l-aide').textContent = aide; $('lieu').classList.add('va'); clearTimeout(lieuT); lieuT = setTimeout(() => $('lieu').classList.remove('va'), aide ? d : 3600); }
+let lieuT = 0; function lieu(nom, aide = '', d = 7000) { $('l-nom').textContent = nom; $('l-aide').textContent = fr(aide); $('lieu').classList.add('va'); clearTimeout(lieuT); lieuT = setTimeout(() => $('lieu').classList.remove('va'), aide ? d : 3600); }
 // [à la caméra, au clavier]
 const AIDES = {
   marche: ['Balance les bras pour avancer, penche-toi pour tourner.', 'Flèches pour avancer, Maj pour courir, souris pour regarder autour.'],
@@ -134,7 +134,7 @@ let coupT = -9;
 function lirePoints(d) { points = d; dernierPoint = performance.now(); D.lire(d.wl, d.lm, d.asp, d.t); if (ou() === 'calibrage') ech?.suivre(); }
 function geste(e, d) {
   const s = ou();
-  if (e === 'coup') { if (s === 'calibrage') { coupT = temps; ech?.coup(d); P.punch(d.side, d.type, d.zone, { quick: true }); } else if (s === 'jeu' && !enPause) C.frapper(d.side, d.type, d.zone, d.force, true); }
+  if (e === 'coup') { if (s === 'calibrage') { coupT = temps; ech?.coup(d); if (ech?.n >= 3) P.punch(d.side, d.type, d.zone, { quick: true }); } else if (s === 'jeu' && !enPause) C.frapper(d.side, d.type, d.zone, d.force, true); }
   else if (e === 'pas') { if (C.mode === 'compte' && s === 'jeu') C.frapper('L', 'jab'); }
   else if (e === 'lache') { if (s === 'jeu' && !enPause) C.decocher(R.camera); else if (s === 'calibrage') { P.recul = 1; son.corde(d.tension); ech?.fleche(); } }
   else if (e === 'bras') { if (s === 'jeu' && !enPause) C.special(); else if (s === 'perdu') reprendre(); else if (s === 'fin') rejouer(); else if (s === 'calibrage' && ech?.passable && !ech.fini) commencer(); else if (s === 'pause') pause(false); }
@@ -156,7 +156,7 @@ son.musique('balade'); for (const e of ['pointerdown', 'keydown']) addEventListe
 
 // ------------------------------------------------------------------ vignettes caméra
 const pip = $('pip'), pipX = pip.getContext('2d'), cal = $('cal-vue'), calX = cal.getContext('2d'); let vT = 0;
-function vues(t) { if (t - vT < 32 || !filme()) return; vT = t; const s = ou(), v = mode === 'pc' ? $('video') : null, vieux = performance.now() - dernierPoint > 700; if (s === 'calibrage') { dessiner(calX, cal.width, cal.height, v, vieux ? null : points); $('cal-info').textContent = mode === 'pc' ? (cam?.ips ? `${Math.round(cam.ips)} lectures par seconde${cam.ips < 14 ? '. C’est peu : ferme les autres onglets, ou passe par le téléphone.' : ''}` : 'Démarrage de la lecture du corps') : 'Points reçus du téléphone'; } else if (s === 'jeu') dessiner(pipX, pip.width, pip.height, v, vieux ? null : points); }
+function vues(t) { if (t - vT < 32 || !filme()) return; vT = t; const s = ou(), v = mode === 'pc' ? $('video') : null, vieux = performance.now() - dernierPoint > 700; if (s === 'calibrage') { dessiner(calX, cal.width, cal.height, v, vieux ? null : points); $('cal-info').textContent = mode === 'pc' ? (cam?.ips ? `${Math.round(cam.ips)} lectures par seconde${cam.ips < 14 && ech?.n ? '. C’est peu : ferme les autres onglets, ou passe par le téléphone.' : ''}` : 'Démarrage de la lecture du corps') : 'Points reçus du téléphone'; } else if (s === 'jeu') dessiner(pipX, pip.width, pip.height, v, vieux ? null : points); }
 
 // ------------------------------------------------------------------ parcours
 const niveau = () => document.querySelector('input[name=niveau]:checked').value;

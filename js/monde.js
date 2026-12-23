@@ -21,7 +21,7 @@ export class Monde {
     this.noeuds = {}; glb.scene.updateMatrixWorld(true); glb.scene.traverse(o => { if (!o.isMesh) return; const g = o.geometry; for (const [a, b] of [['uv1', 'lm'], ['color', 'teinte']]) if (g.attributes[a]) { g.setAttribute(b, g.attributes[a]); g.deleteAttribute(a); } g.applyMatrix4 && this.dequant(o); this.normales(g); this.noeuds[o.name] = g; });
     
     this.mDecor = this.matiere('decor'); this.mSol = this.matiere('sol'); this.mObjet = this.matiere('objet'); this.mPlante = this.matiere('plante');
-    for (const k in this.noeuds) if (/^(decor|sol)/.test(k)) { const m = new THREE.Mesh(this.noeuds[k], k === 'sol' ? this.mSol : this.mDecor); m.castShadow = m.receiveShadow = true; m.name = k; this.g.add(m); }
+    for (const k in this.noeuds) if (/^(decor|sol)/.test(k)) { const m = new THREE.Mesh(this.noeuds[k], k === 'sol' ? this.mSol : this.mDecor); m.receiveShadow = true; m.castShadow = k !== 'sol'; m.name = k; this.g.add(m); }
     pas(); this.vegetation(); this.herbe(); this.riviere(); this.feux(); this.etoffes(); this.herses();
   }
   /** Une normale nulle donne un point noir que les flous étalent : on la redresse. */

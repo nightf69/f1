@@ -15,7 +15,7 @@ export class Echauffement {
     this.D = D; this.io = io; this.n = 0; this.k = 0; this.t = performance.now(); this.passable = false; this.nb = 0; $('cal-passer').hidden = true; const z = $('cal-pas'); z.replaceChildren(); for (const p of PAS) { const d = document.createElement('div'); d.append(document.createElement('i'), p.court); z.append(d); }
   }
   get geste() { return PAS[this.n]?.court; }
-  dire(e, t, a) { if (this._d === e + t + a) return; this._d = e + t + a; $('cal-etape').textContent = e; $('cal-titre').textContent = t; $('cal-aide').textContent = a; }
+  dire(e, t, a) { if (this._d === e + t + a) return; this._d = e + t + a; $('cal-etape').textContent = e; $('cal-titre').textContent = t; $('cal-aide').textContent = a.replace(/ ([:!?])/g, '\u00a0$1'); }
   marquer() { [...$('cal-pas').children].forEach((d, i) => { d.className = i < this.n ? 'fait' : i === this.n ? 'ici' : ''; }); }
   afficher() { this._d = ''; this.pret = true; this.dire('Cadrage', ...CADRE.personne); this.marquer(); }
   barre(k) { $('cal-barre').style.transform = `scaleX(${Math.min(1, k)})`; }
