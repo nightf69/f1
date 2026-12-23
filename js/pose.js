@@ -23,10 +23,10 @@ export class Camera {
 }
 const OS = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [15, 19], [16, 20]];
 /** Dessine le squelette. miroir : comme dans une glace. */
-export function dessiner(x, w, h, video, d, { miroir = true, couleur = '#f4efe2', fond = true } = {}) {
+export function dessiner(x, w, h, video, d, { miroir = true, couleur = '#e9dfc8', fond = true } = {}) {
   x.clearRect(0, 0, w, h); x.save(); if (miroir) { x.translate(w, 0); x.scale(-1, 1); }
   let ox = 0, oy = 0, dw = w, dh = h; const a = d?.asp || (video?.videoWidth ? video.videoWidth / video.videoHeight : w / h); if (a > w / h) { dw = h * a; ox = (w - dw) / 2; } else { dh = w / a; oy = (h - dh) / 2; }
   if (fond && video?.videoWidth) { x.globalAlpha = .75; x.drawImage(video, ox, oy, dw, dh); x.globalAlpha = 1; } const L = d?.lm; if (L) { const p = i => L[i] && [ox + L[i].x * dw, oy + L[i].y * dh], k = Math.max(2, w / 110); x.lineCap = 'round'; x.lineWidth = k; x.strokeStyle = couleur; for (const [i, j] of OS) { const u = p(i), v = p(j); if (!u || !v || (L[i].visibility ?? 1) < .3 || (L[j].visibility ?? 1) < .3) continue; x.beginPath(); x.moveTo(...u); x.lineTo(...v); x.stroke(); }
-    for (const [i, c] of [[15, '#4f7dff'], [16, '#ff4a50']]) { const u = p(i); if (u && (L[i].visibility ?? 1) > .3) { x.fillStyle = c; x.beginPath(); x.arc(...u, k * 3.2, 0, 7); x.fill(); } } const n = p(0); if (n) { x.beginPath(); x.arc(...n, k * 5, 0, 7); x.stroke(); } }
+    for (const [i, c] of [[15, '#e0b04a'], [16, '#e23a2c']]) { const u = p(i); if (u && (L[i].visibility ?? 1) > .3) { x.fillStyle = c; x.beginPath(); x.arc(...u, k * 3.2, 0, 7); x.fill(); } } const n = p(0); if (n) { x.beginPath(); x.arc(...n, k * 5, 0, 7); x.stroke(); } }
   x.restore();
 }

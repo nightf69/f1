@@ -60,7 +60,7 @@ export class Perso {
     const t = M.t, scene = clone(M.scene); this.name = M.nom; this.info = M.info; this.group = new THREE.Group(); this.group.add(scene);
     const u = this.u = { uTime: { value: 0 }, uSSS: { value: V(.42, .17, .11) }, uSway: { value: V() }, uSol: { value: 1 }, uAmb: { value: 1 }, uChoc: { value: 0 }, uFondu: { value: 0 } }, n2 = k => new THREE.Vector2(k, k), S = o => new THREE.MeshStandardMaterial(o);
     const peau = habiller(S({ map: t.sc, aoMap: t.so, roughnessMap: t.so, normalMap: t.sn, normalScale: n2(.8), metalness: 0, roughness: 1 }), u, 'peau', { peau: true });
-    const tenue = habiller(S({ map: t.gc, aoMap: t.go, roughnessMap: t.go, metalnessMap: t.go, normalMap: t.gn, normalScale: n2(1), metalness: 1, roughness: 1, side: THREE.DoubleSide }), u, 'tenue', { tissu: true });
+    const tenue = habiller(S({ map: t.gc, aoMap: t.go, roughnessMap: t.go, metalnessMap: t.go, normalMap: t.gn, normalScale: n2(1), metalness: 1, roughness: 1, aoMapIntensity: .55, side: THREE.DoubleSide }), u, 'tenue', { tissu: true });
     const poils = habiller(S({ color: POILS[M.nom] ?? 0x1a100a, roughness: .75, side: THREE.DoubleSide }), u, 'poils', { poil: true }), oeil = habiller(S({ map: t.ey, roughness: .10 }), u, 'oeil');
     if (M.nom === 'chef') { tenue.envMapIntensity = .55; tenue.color.setHex(0xc4c2c0); }
     this.bones = {}; this.meshes = {}; this.mat = { peau, tenue, poils, oeil };

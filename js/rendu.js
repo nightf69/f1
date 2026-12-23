@@ -11,7 +11,7 @@ export const SOLEIL = V(-.60, .52, -.62).normalize(), COULEUR_SOLEIL = new THREE
 export const QUALITE = {
   haute: { ombre: 4096, portee: 17, msaa: 4, dof: true, pr: 1.5, tex: 1024, herbe: 52000, zone: 34, nuages: 5 },
   moyenne: { ombre: 2048, portee: 15, msaa: 4, dof: true, pr: 1, tex: 512, herbe: 26000, zone: 28, nuages: 4 },
-  basse: { ombre: 1024, portee: 12, msaa: 0, dof: false, pr: .75, tex: 512, herbe: 9000, zone: 20, nuages: 3 } };
+  basse: { ombre: 1024, portee: 12, msaa: 2, dof: false, pr: .75, tex: 512, herbe: 9000, zone: 20, nuages: 3 } };
 
 // ------------------------------------------------------------------ ciel et brume partagés par toutes les matières
 const S3 = `vec3(${SOLEIL.x.toFixed(4)},${SOLEIL.y.toFixed(4)},${SOLEIL.z.toFixed(4)})`;

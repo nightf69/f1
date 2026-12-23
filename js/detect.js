@@ -65,27 +65,30 @@ export class Detect {
   /** Bras qui balancent : l'un avance pendant que l'autre recule. La cadence donne la marche ou la course. */
   marcher(b, wl, dt, t, S) {
     const M = this.marche, h = (s, e, p) => (b[s].ime[1] - b[s].ima[1]) / S + -(wl[p].z - wl[e].z) * 1.3, bas = s => b[s].ima[1] > b[s].ime[1] - S * .12, vu = Math.min(b.L.vu, b.R.vu) > .3, m = h('L', N.epG, N.poG) - h('R', N.epD, N.poD);
-    if (M.m === null) M.m = m; M.m += (m - M.m) * (1 - Math.exp(-dt / 1.1)); const x = m - M.m, libre = vu && bas('L') && bas('R') && !this.arc.actif; M.x = x; M.pic = Math.max(M.pic, Math.abs(x)); const seuil = clamp(M.amp * .22, .07, .16), sg = x > seuil ? 1 : x < -seuil ? -1 : 0;
+    if (M.m === null) M.m = m; M.m += (m - M.m) * (1 - Math.exp(-dt / .6)); const x = m - M.m, libre = vu && bas('L') && bas('R') && this.garde < .45 && !this.arc.actif; M.x = x; M.pic = Math.max(M.pic, Math.abs(x)); const seuil = clamp(M.amp * .22, .07, .16), sg = x > seuil ? 1 : x < -seuil ? -1 : 0;
     if (sg && sg !== M.sg) { const d = t - M.tz; if (M.sg) { if (d > .13 && d < 1.0 && M.pic > .15 && libre) { M.demi = M.n ? lerp(M.demi, d, .45) : d; M.amp = M.n ? lerp(M.amp, M.pic, .5) : M.pic; M.n++; this.on('pas', { n: M.n }); } else M.n = 0; } M.sg = sg; M.tz = t; M.pic = 0; M.ph = sg > 0 ? .25 : .75; }
     else M.ph0 = Math.min(.62, (t - M.tz) / Math.max(.2, M.demi) * .5);
-    const actif = libre && M.n >= 2 && t - M.tz < Math.max(.42, M.demi * 1.75); if (!actif && t - M.tz > .9) M.n = 0; const plie = s => { const q = b[s].q, u = [q[2] - q[0], q[3] - q[1]], f = [q[4] - q[2], q[5] - q[3]]; return Math.hypot(...f) < .30 || f[1] > .05 ? 1 : 0; }; M.plie = lerp(M.plie || 0, (plie('L') + plie('R')) / 2, 1 - Math.exp(-dt * 3)); M.cad = actif ? 1 / M.demi : 0; const c = M.cad + M.plie * .35, but = !actif ? 0 : c < 2.35 ? clamp(.35 + c * .85, 1.1, 2.3) : clamp(2.3 + (c - 2.35) * 3.6, 2.3, 5.3); M.v += (but - M.v) * (1 - Math.exp(-dt * (but > M.v ? 5 : 7))); if (M.v < .05) M.v = 0; M.actif = actif;
+    const actif = libre && M.n >= 1 && t - M.tz < Math.max(.5, M.demi * 1.6); if (!actif && t - M.tz > .9) M.n = 0; const plie = s => { const q = b[s].q, u = [q[2] - q[0], q[3] - q[1]], f = [q[4] - q[2], q[5] - q[3]]; return Math.hypot(...f) < .30 || f[1] > .05 ? 1 : 0; }; M.plie = lerp(M.plie || 0, (plie('L') + plie('R')) / 2, 1 - Math.exp(-dt * 3)); M.cad = actif ? 1 / M.demi : 0; const c = M.n < 2 ? Math.min(1.6, M.cad) : M.cad + M.plie * .35, but = !actif ? 0 : c < 2.35 ? clamp(.35 + c * .85, 1.1, 2.3) : clamp(2.3 + (c - 2.35) * 3.6, 2.3, 5.3); M.v += (but - M.v) * (1 - Math.exp(-dt * (but > M.v ? 5 : 9))); if (M.v < .05) M.v = 0; M.actif = actif;
     const l = Math.abs(this.x) > .2 ? this.x - Math.sign(this.x) * .2 : 0; this.vire += (l - this.vire) * (1 - Math.exp(-dt * 4));
   }
   get phase() { return (this.marche.ph + (this.marche.ph0 || 0)) % 1; }
-  /** Arc : un bras tendu à hauteur d'épaule, l'autre main à la joue, coude levé. La main qui quitte la joue lâche la flèche. */
+  /** Arc : un bras tendu devant, l'autre main à la joue, les deux coudes à hauteur d'épaule (en garde ils pendent).
+      La main qui quitte la joue lâche la flèche. dy, dx : ce que le bras a bougé depuis qu'il est en place, en radians. */
   tirer(b, dt, t, S, nz) {
-    const A = this.arc, joue = s => Math.hypot(b[s].ima[0] - nz[0], (b[s].ima[1] - nz[1] - S * .1) * .9) / S, coude = s => (b[s].ime[1] - b[s].imc[1]) / S, elev = s => { const q = b[s].q; return this.track.arm[s].u.y + this.track.arm[s].f.y; };
-    const pose = s => { const o = s === 'L' ? 'R' : 'L', e = this.track.arm[s], y = (e.u.y + e.f.y) / 2; return b[s].vu > .3 && b[s].ext > .74 && e.u.x * e.f.x + e.u.y * e.f.y + e.u.z * e.f.z > .62 && y > -.42 && y < .86 && joue(o) < .92 && coude(o) > -.42 && joue(s) > .8; };
-    if (!A.actif) { const s = pose('L') ? 'L' : pose('R') ? 'R' : null; A.t = s && s === A.cote ? A.t + dt : 0; A.cote = s; if (A.t > .26 && this.levesT < .1) { A.actif = true; A.tension = 0; A.quitte = 0; A.d0 = t; A.pitch = Math.asin(clamp(elev(s) / 2, -1, 1)); } return; }
-    const s = A.cote, o = s === 'L' ? 'R' : 'L', e = this.track.arm[s], tendu = b[s].ext > .60 && elev(s) / 2 > -.62, main = joue(o); if (tendu) { const p = Math.asin(clamp(elev(s) / 2, -1, 1)); A.pitch += (p - A.pitch) * (1 - Math.exp(-dt * 7)); }
-    if (main < 1.05) { A.tension = Math.min(1, A.tension + dt / .75); A.quitte = 0; if (!tendu) { A.perdu = (A.perdu || 0) + dt; if (A.perdu > .22) this.finArc(false); } else A.perdu = 0; }
-    else { A.quitte += dt; if (tendu && (main > 1.35 || A.quitte > .07)) this.finArc(true, t); else if (!tendu) this.finArc(false); }
+    const A = this.arc, joue = s => Math.hypot(b[s].ima[0] - nz[0], (b[s].ima[1] - nz[1] - S * .1) * .9) / S, coude = s => (b[s].ime[1] - b[s].imc[1]) / S, droit = s => { const e = this.track.arm[s]; return e.u.x * e.f.x + e.u.y * e.f.y + e.u.z * e.f.z; }, haut = s => Math.asin(clamp((this.track.arm[s].u.y + this.track.arm[s].f.y) / 2, -1, 1)), lat = s => (b[s].ima[0] - (b.L.ime[0] + b.R.ime[0]) / 2) / S;
+    const pose = s => { const o = s === 'L' ? 'R' : 'L'; return Math.min(b[s].vu, b[o].vu) > .2 && coude(o) > -.06 && coude(s) > (coude(o) > .12 ? -.54 : -.32) && joue(o) < .8 && b[o].ima[1] > nz[1] - S * .5 && b[s].ext > .5 && joue(s) - joue(o) + .6 * (droit(s) - droit(o)) > .04; };
+    if (!A.actif) { const s = pose('L') ? 'L' : pose('R') ? 'R' : null; A.t = s && s === A.cote ? A.t + dt : Math.min(0, A.t + dt); A.cote = s; if (A.t > .20 && this.levesT < .1) Object.assign(A, { actif: true, tension: 0, quitte: 0, perdu: 0, dx: 0, dy: 0, y0: null, d0: t, c0: coude(s), base: joue(s === 'L' ? 'R' : 'L') - .8 * coude(s === 'L' ? 'R' : 'L') }); return; }
+    const s = A.cote, o = s === 'L' ? 'R' : 'L', tendu = b[s].ext > .42 && coude(s) > Math.min(-.46, A.c0 - .14) && b[s].vu > .12, m = joue(o) - .8 * coude(o), vm = (m - (A.m ?? m)) / dt; A.m = m;
+    if (tendu) { const y = haut(s), x = lat(s); if (t - A.d0 < .3 || A.y0 === null) { A.y0 = A.y0 === null ? y : lerp(A.y0, y, .25); A.x0 = A.x0 === null || t === A.d0 ? x : lerp(A.x0 ?? x, x, .25); } const k = 1 - Math.exp(-dt * 8); A.dy += ((y - A.y0) * .5 - A.dy) * k; A.dx += ((x - A.x0) * .55 - A.dx) * k; }
+    A.vif = Math.max(vm, (A.vif || 0) - dt * 12); const loin = m > A.base + .2 && (A.vif > 1.2 || m > A.base + .5); if (!loin) A.base = lerp(A.base, m, 1 - Math.exp(-dt * 4));
+    if (!tendu) { A.perdu += dt; if (A.perdu > .1) this.finArc(A.tension > .6, t); } else A.perdu = 0;
+    if (!A.actif) return; if (loin) { A.quitte += dt; if (A.quitte > .028) this.finArc(A.tension > .2, t); } else { A.quitte = 0; A.tension = Math.min(1, A.tension + dt / .7); }
   }
-  finArc(tire, t = 0) { const A = this.arc, k = A.tension; A.actif = false; A.t = -.25; A.cote = null; A.perdu = 0; A.finT = t; if (tire) this.on('lache', { tension: k }); A.tension = 0; }
+  finArc(tire, t = 0) { const A = this.arc, k = A.tension; A.actif = false; A.t = -.3; A.cote = null; A.m = null; A.finT = t; if (tire) this.on('lache', { tension: k }); A.tension = 0; }
 
   /** Un coup est déclaré quand le réseau en est sûr, ou d'accord avec lui-même sur deux images. Caméra lente : seuils plus bas. */
   coups(b, t) {
-    if (!this.reseau || this.traits.h.length < 3 || this.arc.actif || t - (this.arc.finT || -9) < .35) return;
+    if (!this.reseau || this.traits.h.length < 3 || this.arc.actif || (this.marche.actif && this.marche.n > 1) || t - (this.arc.finT || -9) < .35) return;
     for (const s of ['L', 'R']) {
       const p = this.reseau.lire(this.traits.vecteur(s)), av = this.pr[s]; this.pr[s] = p; if (b[s].vu < .25) continue; if (!this.libre[s]) { if (p[0] > this.seuil.relache && t - this.der[s] > .16) this.libre[s] = true; continue; }
       if (t - this.der[s] < .20 || this.levesT > .1) continue; let k = 0, v = 0; for (let i = 1; i < 5; i++) { const x = av ? (p[i] + av[i]) / 2 : p[i] / 2; if (x > v) { v = x; k = i; } } const q = this.seuil, lent = q.fixe ? 0 : clamp((this.pas - .042) / .024, 0, 1), deux = lerp(q.deux, .35, lent), seul = lerp(q.seul, .70, lent), o1 = t - this.der[s === 'L' ? 'R' : 'L'] < .34 ? q.croise : 0; let sur = v * this.sens > deux + o1 && p[k] > .5; if (!sur) for (let i = 1; i < 5; i++) if (p[i] * this.sens > seul + o1 * .5) { sur = true; k = i; } if (!sur) continue;

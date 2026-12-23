@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rôdeur : ta caméra te met dans l'aventure</title>
+<meta name="description" content="Un jeu de combat en 3D à la troisième personne, dans le navigateur. La caméra lit tes bras : balance-les pour marcher, boxe pour te battre, bande un arc pour tirer.">
+<meta name="theme-color" content="#14100d">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%2314100d'/><path d='M16 4c-6 3-9 9-9 17l5 6h8l5-6c0-8-3-14-9-17z' fill='%23e9dfc8'/><path d='M16 10c-3 2-5 6-5 11l5 4 5-4c0-5-2-9-5-11z' fill='%2314100d'/><path d='M7 27h18v2H7z' fill='%23a81d16'/></svg>">
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="js/main.js"><link rel="modulepreload" href="vendor/three/three.module.js">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body data-ecran="chargement">
+<canvas id="scene" aria-label="Le jeu en 3D"></canvas>
+
+<section id="chargement" class="ecran">
+  <h1 class="logo">Rôdeur</h1>
+  <div class="barre" role="progressbar" aria-label="Chargement"><i id="ch-barre"></i></div>
+  <p id="ch-texte">Chargement du décor</p>
+</section>
+
+<section id="titre" class="ecran">
+  <div class="colonne">
+    <h1 class="logo">Rôdeur</h1>
+    <p class="intro">La caméra lit tes bras. Balance-les et le rôdeur marche, boxe et il se bat, bande un arc et il tire.</p>
+    <fieldset class="choix"><legend>Difficulté</legend>
+      <label><input type="radio" name="niveau" value="facile"><span>Facile</span></label>
+      <label><input type="radio" name="niveau" value="normal" checked><span>Normal</span></label>
+      <label><input type="radio" name="niveau" value="difficile"><span>Difficile</span></label>
+    </fieldset>
+    <fieldset class="choix" id="departs" hidden><legend>Départ</legend>
+      <label><input type="radio" name="depart" value="debut"><span>Au début</span></label>
+      <label><input type="radio" name="depart" value="suite" checked><span id="t-suite">La place</span></label>
+    </fieldset>
+    <div class="boutons">
+      <button class="grand" id="b-pc">Jouer avec la caméra du PC</button>
+      <button class="grand second" id="b-tel">Jouer avec le téléphone</button>
+      <div class="rang"><button class="lien" id="b-clavier">Jouer au clavier</button><button class="lien" id="b-regles">Comment on joue</button></div>
+    </div>
+    <p class="note">L'image de la caméra reste sur l'appareil qui filme. Rien n'est enregistré.</p>
+  </div>
+</section>
+
+<section id="regles" class="ecran voile">
+  <div class="panneau">
+    <h2>Comment on joue</h2>
+    <p>Mets-toi à deux ou trois mètres de la caméra, visible de la tête aux hanches, avec la lumière devant toi. Balance les bras sur place pour avancer. Pour courir, plie les coudes et accélère. Penche-toi sur le côté pour tourner.</p>
+    <p>Poings au visage, tu pares. Penche-toi ou baisse-toi pour esquiver : l'adversaire reste ouvert un instant, et c'est là que tes coups font le plus mal. Quand la jauge d'or est pleine, lève les deux bras : une onde renverse tout le monde autour de toi.</p>
+    <p>Pour l'arc, tends un bras vers l'écran et amène l'autre main à ta joue, coude haut. Bouge le bras tendu pour viser. Écarte la main de la joue d'un coup sec : la flèche part. Si tu tombes, frappe dans le vide pour te relever avant dix.</p>
+    <h3>Au clavier</h3>
+    <div class="touches">
+      <span><kbd>↑</kbd><kbd>←</kbd><kbd>→</kbd><kbd>↓</kbd> marcher, esquiver en combat</span>
+      <span><kbd>Maj</kbd> courir, ou frapper au corps</span>
+      <span><kbd>F</kbd><kbd>J</kbd> gauche, droite</span>
+      <span><kbd>D</kbd><kbd>K</kbd> crochets</span>
+      <span><kbd>C</kbd><kbd>N</kbd> uppercuts</span>
+      <span><kbd>Espace</kbd> garde</span>
+      <span><kbd>E</kbd> onde, jauge pleine</span>
+      <span><kbd>R</kbd> ou clic maintenu : arc</span>
+      <span><kbd>Échap</kbd> pause</span>
+      <span><kbd>M</kbd> son</span>
+    </div>
+    <button class="grand" data-retour>Compris</button>
+  </div>
+</section>
+
+<section id="telephone" class="ecran voile">
+  <div class="panneau duo">
+    <div><h2>Relie ton téléphone</h2>
+      <p>Scanne ce code avec l'appareil photo, puis pose le téléphone face à toi, debout, à hauteur de poitrine.</p>
+      <p class="code">Code <b id="tel-code">·····</b></p>
+      <p id="tel-etat" class="etat" role="status">Ouverture de la liaison</p>
+      <button class="lien" data-retour>Retour</button></div>
+    <div id="tel-qr" class="qr" aria-label="Code à scanner"></div>
+  </div>
+</section>
+
+<section id="calibrage" class="ecran">
+  <div class="cal-texte"><p id="cal-etape" class="etape"></p><h2 id="cal-titre" aria-live="polite">Place-toi devant la caméra</h2><p id="cal-aide"></p><div class="barre"><i id="cal-barre"></i></div><div id="cal-pas" class="pastilles"></div>
+    <div class="boutons rang"><button class="second" id="cal-passer" hidden>Passer au jeu</button><button class="lien" id="cal-camera" hidden>Changer de caméra</button><button class="lien" data-retour>Retour</button></div></div>
+  <div class="cal-cam"><canvas id="cal-vue" width="640" height="480"></canvas><p id="cal-info" class="note"></p></div>
+</section>
+
+<section id="hud" class="ecran" aria-hidden="true">
+  <canvas id="marques"></canvas>
+  <div id="cible"><b id="c-nom"></b><div class="vie"><s></s><i id="c-vie"></i></div></div>
+  <div id="moi"><div class="jauge" id="h-jauge"><svg viewBox="0 0 40 40"><path d="M20 3 37 20 20 37 3 20Z"/><path class="p" pathLength="100" d="M20 3 37 20 20 37 3 20Z"/></svg></div><div class="bandes"><div class="vie"><s></s><i id="h-vie"></i></div><div class="souffle"><i id="h-souffle"></i></div></div></div>
+  <div id="combo"><strong id="k-n">0</strong><span>coups</span></div>
+  <div id="mot"></div>
+  <div id="grand"></div>
+  <div id="lieu"><b id="l-nom"></b><p id="l-aide"></p></div>
+  <div id="avance">En avant<svg viewBox="0 0 60 30"><path d="M2 15h44M34 3l14 12-14 12"/></svg></div>
+  <div id="effort"><p>Frappe pour te relever</p><div class="barre"><i></i></div></div>
+  <canvas id="pip" width="288" height="216"></canvas>
+  <p id="h-alerte"></p>
+</section>
+
+<section id="perdu" class="ecran"><div class="colonne"><h2 class="logo petit">À terre</h2><p id="p-texte"></p><div class="boutons"><button class="grand" id="b-reprise">Se relever</button><button class="lien" data-accueil>Accueil</button></div><p class="note filme-seul">Lève les deux bras pour reprendre.</p></div></section>
+
+<section id="fin" class="ecran"><div class="colonne"><p class="etape" id="f-quand"></p><h2 class="logo petit">Le château est à toi</h2><div id="f-stats" class="stats"></div><div class="boutons"><button class="grand" id="b-rejouer">Rejouer</button><button class="lien" data-accueil>Accueil</button></div><p class="note filme-seul">Lève les deux bras pour rejouer.</p></div></section>
+
+<section id="pause" class="ecran voile"><div class="panneau"><h2>Pause</h2><div class="boutons"><button class="grand" id="b-reprendre">Reprendre</button><button class="lien" id="b-musique">Couper la musique</button><button class="lien" id="b-son">Couper le son</button><button class="lien" data-accueil>Quitter la partie</button></div><p class="note">La partie garde en mémoire la dernière scène atteinte.</p></div></section>
+
+<section id="erreur" class="ecran voile"><div class="panneau"><h2 id="e-titre">La caméra ne s'ouvre pas</h2><p id="e-texte"></p><div class="boutons"><button class="grand" id="e-encore">Réessayer</button><button class="lien" data-accueil>Accueil</button></div></div></section>
+
+<div id="coin"><button id="b-muet" title="Couper le son (M)" aria-label="Couper le son"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9z"/><path class="onde" d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"/><path class="croix" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button><button id="b-pause" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/></svg></button><button id="b-plein" title="Plein écran" aria-label="Plein écran"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="trait" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
+<video id="video" playsinline muted aria-hidden="true" style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none"></video>
+<script src="vendor/peerjs.min.js" defer></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

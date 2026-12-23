@@ -1,0 +1,25 @@
+<!doctype html><meta charset=utf-8><base href="../../"><style>body{margin:0;background:#000}</style><canvas id=c></canvas>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+<script type=module>
+// Une personne virtuelle marche sur place, court, boxe et tire à l'arc devant une caméra virtuelle ; MediaPipe la lit comme en vrai.
+import * as THREE from 'three'; import { chargerModele, Perso } from './js/perso.js'; import { Acteur } from './js/anim.js';
+const q = new URLSearchParams(location.search), nom = q.get('p') || 'archer', cv = document.getElementById('c'), W = 480, H = 360, R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true }); R.setSize(W, H, false); R.toneMapping = THREE.ACESFilmicToneMapping;
+const S = new THREE.Scene(); S.add(new THREE.HemisphereLight(0xffffff, 0x998877, 2.2)); const d = new THREE.DirectionalLight(0xffffff, 1.6); d.position.set(1, 3, 3); S.add(d); const mod = await chargerModele(nom, {}); const f = new Perso(mod), A = new Acteur(f, { player: true }); S.add(f.group); window.A = A; window.THREE = THREE;
+const w = new Worker('./js/pose-travail.js'); let rep; w.onmessage = e => rep && rep(e.data); const att = () => new Promise(k => rep = k); const UT = [0, 7, 8, 11, 12, 13, 14, 15, 16, 19, 20, 23, 24];
+window.filmer = async (ms, modele) => {
+  let r = att(); w.postMessage({ type: 'init', essais: [['CPU', modele]] }); r = await r; if (r.type !== 'pret') throw new Error(r.err); const fin = performance.now() + ms, U = (a, b) => a + Math.random() * (b - a), out = []; let T = 0, n = 0;
+  while (performance.now() < fin) {
+    const cam = new THREE.PerspectiveCamera(U(52, 70), W / H, .1, 50), D = U(1.7, 3), az = U(-.3, .3), h = U(.7, 1.6), fps = U(22, 30); cam.position.set(Math.sin(az) * D, h, Math.cos(az) * D); cam.lookAt(U(-.1, .1), Math.min(h + .05, U(1, 1.25)), 0); S.background = new THREE.Color().setHSL(Math.random(), U(0, .3), U(.2, .7)); const s = n++;
+    const run = async (dur, lab, g) => { const k = Math.round(dur * fps); for (let i = 0; i < k && performance.now() < fin; i++) { g && g(i / k); for (let j = 0; j < 2; j++) A.update(1 / fps / 2); T += 1 / fps; R.render(S, cam); const bm = await createImageBitmap(cv); const a = att(); w.postMessage({ type: 'image', image: bm, t: Math.round(T * 1000) }, [bm]); const m = await a, sp = A.tapis || 0;
+      out.push({ S: s, t: +T.toFixed(4), asp: W / H, lab, v: +sp.toFixed(2), ph: +A.ph.toFixed(3), dur: +(A.duree || 0).toFixed(3), pit: +A.visee.pitch.toFixed(3), ten: +A.tension.toFixed(2), arc: +A.arc.toFixed(2), rec: +A.recul.toFixed(2), lm: m.lm && UT.map(i => [m.lm[i].x, m.lm[i].y, m.lm[i].visibility].map(z => +z.toFixed(4))), wl: m.wl && UT.map(i => [m.wl[i].x, m.wl[i].y, m.wl[i].z].map(z => +z.toFixed(3))) }); } };
+    T += 1; A.cbT = A.cb = 0; A.tapis = 0; A.arcT = A.arc = 0; for (let i = 0; i < 30; i++) A.update(.03); await run(.6, 'repos');
+    const suite = [0, 1, 2, 3].sort(() => Math.random() - .5); for (const x of suite) {
+      if (x === 0) { A.bras = U(.65, 1.25); A.tapis = U(.95, 1.9); await run(4, 'marche'); A.tapis = 0; await run(1.2, 'repos'); }
+      if (x === 1) { A.bras = U(.75, 1.15); A.tapis = U(3.7, 5.2); await run(3.6, 'course'); A.tapis = 0; await run(1.2, 'repos'); }
+      if (x === 2) { A.cbT = 1; await run(1, 'garde'); for (let i = 0; i < 4; i++) { const g = Math.random() < .5 ? 'L' : 'R', ty = Math.random() < .5 ? (g === 'L' ? 'jab' : 'direct') : Math.random() < .5 ? 'crochet' : 'uppercut'; const p = A.punch(g, ty, 'tete'); await run(p.wind + p.T.strike + p.T.hold + p.T.rec + U(0, .3), 'coup ' + g + ' ' + ty); } A.cbT = 0; await run(1, 'repos'); }
+      if (x === 3) for (let i = 0; i < 2; i++) { A.visee = { pitch: U(-.25, .55), yaw: U(-.15, .15) }; A.arcT = 1; A.tension = 0; await run(.35, 'arc0'); await run(.6, 'arc', u => A.tension = u); A.tension = 1; await run(U(.4, .9), 'arc'); await run(.14, 'lache', u => A.recul = Math.min(1, u * 1.4 + .2)); await run(.18, 'lache2'); A.arcT = 0; await run(U(.5, .9), 'arcfin'); }
+    }
+  } return JSON.stringify(out);
+};
+window.pret = 1;
+</script>

@@ -32,7 +32,7 @@ export class Combat {
     const f = new Perso(modele), s = SORTES[k], e = { k, S: s, f, vivant: false, etat: 'libre' }; if (k === 'brigand' || k === 'archer') { f.group.scale.setScalar([1, 1.03, .97, 1.05][i]); f.mat.tenue.color.setHex([0xffffff, 0xd9c3a8, 0xb9c4cc, 0xd7b2a4][i]); }
     const A = e.A = new Acteur(f, { sol: (x, z) => e.haut ?? this.M.hauteur(x, z), lourd: s.lourd }); A.bounce = s.lourd ? .55 : 1; A.onThud = () => this.auSol(A, e); A.onGlisse = () => { if (e.haut === undefined) this.M.pousser(A.pos, .3); }; f.group.visible = false; this.R.scene.add(f.group); if (k === 'archer') { e.arc = new Arc(A, this.R.scene, { dos: false, couleur: 0x33251a }); e.arc.g.visible = false; } return e;
   }
-  surface(p) { return p.z > 41 ? 'terre' : 'pierre'; }
+  surface(p) { return p.z > 42.5 || (p.z > 12.5 && p.z < 18.5) ? 'terre' : 'pierre'; }
   reset() { this.j = { vie: 100, max: 100, souffle: 100, jauge: 0, chutes: 0, combo: 0, comboT: 0, st: { lances: 0, touches: 0, bloques: 0, evites: 0, contres: 0, tires: 0, mouche: 0, combo: 0, chutes: 0, vaincus: 0, coups: { jab: 0, direct: 0, crochet: 0, uppercut: 0 } } }; this.suite = null; this.recents = []; this.tJeu = 0; }
   passer(m) { this.mode = m; this.t = 0; }
 

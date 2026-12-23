@@ -4,7 +4,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rnd = (a, b) => a
 
 // z : ligne qui lance la scène. mur : limite tant qu'elle n'est pas gagnée. point : reprise [x, z]. vagues : [sorte, x, z, options].
 export const SCENES = [
-  { nom: 'Le bois', z: 97, mur: 79, point: [-1.7, 100], aide: 'arche', vagues: [[['brigand', 2.1, 82.4, { alerte: 9.5 }], ['brigand', 4.9, 81.2, { alerte: 9.5 }]]] },
+  { nom: 'Le bois', z: 97, mur: 79, point: [-1.7, 100], aide: 'marche', vagues: [[['brigand', 2.1, 82.4, { alerte: 9.5 }], ['brigand', 4.9, 81.2, { alerte: 9.5 }]]] },
   { nom: 'Le camp', z: 75, mur: 50, point: [4.8, 76.5], aide: 'enchainer', vagues: [[['brigand', 2.6, 60.6, { alerte: 9 }], ['brigand', -.9, 63.4, { alerte: 9 }], ['brigand', 5.4, 57.6, { alerte: 9 }]]] },
   { nom: 'Le pont', z: 47, mur: 19.5, point: [.6, 48.5], aide: 'colosse', vagues: [[['colosse', 0, 27, { alerte: 11 }], ['brigand', -1.4, 22.5, { alerte: 16 }]], [['brigand', 1.3, 19, {}], ['brigand', -1.3, 18.4, {}]]] },
   { nom: 'La porte', z: 25, mur: 13.2, point: [0, 27], herse: 0, aide: 'arc', vagues: [[['archer', -2.775, 10.9, { haut: 7.75 }], ['archer', 2.775, 10.9, { haut: 7.75 }]]] },
