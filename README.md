@@ -19,7 +19,7 @@ Le combat reprend les règles du jeu de boxe. Poings près du visage, tu pares. 
 
 Pour l'arc, tends un bras vers l'écran et amène l'autre main à ta joue, coude à hauteur d'épaule. La visée part sur l'ennemi le plus proche de l'axe ; bouge le bras tendu pour la corriger. Écarte la main de la joue d'un coup sec et la flèche part. L'arc ne sort pas quand un adversaire est au contact.
 
-Chaque coup porté, paré ou esquivé remplit la jauge d'or. Pleine, lève les deux bras : une onde renverse tout le monde à moins de cinq mètres. Si tu tombes, frappe dans le vide pour te relever avant dix. À la troisième chute dans une scène, elle recommence.
+Chaque coup porté, paré ou esquivé remplit la jauge d'or. Pleine, lève les deux bras : une onde renverse tout le monde à cinq mètres et demi à la ronde. Si tu tombes, frappe dans le vide pour te relever avant dix. À la troisième chute dans une scène, elle recommence.
 
 ## Au clavier
 
@@ -55,7 +55,7 @@ Puis ouvre http://localhost:8000. La caméra du téléphone exige une adresse en
 
 `js/main.js` tient les écrans, les entrées et la boucle. `rendu.js` fait l'image, `monde.js` le décor, `perso.js` et `anim.js` les personnages et leurs mouvements, `arc.js` l'arc, les flèches et la cape. `combat.js` contient les règles et les adversaires, `niveau.js` les neuf scènes, `camera.js` les cadrages, `marques.js` les repères dessinés sur l'image. `pose.js` ouvre la webcam, `detect.js` transforme les points du corps en gestes. `lien.js` relie le téléphone.
 
-`outils/` contient les scripts qui ont fabriqué les personnages, le décor et les sons, et le banc d'essai des gestes (`outils/gestes/`). Le jeu n'en a pas besoin.
+`outils/` contient les scripts qui ont fabriqué les personnages, le décor et les sons, et le banc d'essai des gestes (`outils/gestes/`). Le jeu n'en a pas besoin. `outils/version_clavier.py` prépare une copie sans caméra, pour les pages qui interdisent la webcam.
 
 ## Sources
 

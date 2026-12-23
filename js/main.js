@@ -60,7 +60,7 @@ const X = v => `scaleX(${clamp(v, 0, 1).toFixed(3)})`, hv = $('h-vie'), hv2 = hv
 function jauges() {
   const j = C.j; hv2.style.transform = hv.style.transform = X(j.vie / j.max); hs.style.transform = X(j.souffle / 100); hj.style.strokeDashoffset = 100 - j.jauge; $('h-jauge').classList.toggle('plein', j.jauge >= 100);
   const b = C.boss, e = b && b.etat !== 'repos' && (b.vivant || b.t < 1.5) ? b : C.viseT > 0 ? C.vise : C.enCombat ? C.cible : null, va = !!e && C.mode !== 'perdu'; bc.classList.toggle('va', va); if (e) { if (e !== cibleVue) { cibleVue = e; cn.textContent = e.S.nom; bc.classList.toggle('chef', e.boss); cv2.style.transition = 'none'; requestAnimationFrame(() => requestAnimationFrame(() => { cv2.style.transition = ''; })); } cv2.style.transform = cv.style.transform = X(e.vie / e.max); }
-  av.classList.toggle('va', avT === 0 && !C.enCombat && C.vP < 1 && C.mode === 'jeu');
+  if (al.startsWith('Jauge') && j.jauge < 100) alerte('', 1); av.classList.toggle('va', avT === 0 && !C.enCombat && C.vP < 1 && C.mode === 'jeu');
 }
 let calme = 0;
 /** La musique suit ce qui se passe. */
@@ -190,7 +190,7 @@ async function jouerTel() {
 }
 function calibrer() { son.musique('balade'); poser(); P.setState('garde'); ecran('calibrage'); K.aller('calibrage'); ech = new Echauffement(D, { pret: () => { if (ou() === 'calibrage') commencer(); }, valider: () => { son.valider(); hote?.dire('bip'); }, lu: () => son.souffle(1) }); }
 
-$('b-pc').onclick = () => jouerPC(); $('b-tel').onclick = jouerTel; $('b-clavier').onclick = () => { son.demarrer(); mode = 'clavier'; commencer(); }; $('b-regles').onclick = () => ecran('regles'); $('b-rejouer').onclick = rejouer; $('b-reprise').onclick = reprendre; $('cal-passer').onclick = () => commencer(); $('b-reprendre').onclick = () => pause(false); $('b-pause').onclick = () => pause(true);
+if (!('clavier' in corps.dataset)) { $('b-pc').onclick = () => jouerPC(); $('b-tel').onclick = jouerTel; } $('b-clavier').onclick = () => { son.demarrer(); mode = 'clavier'; commencer(); }; $('b-regles').onclick = () => ecran('regles'); $('b-rejouer').onclick = rejouer; $('b-reprise').onclick = reprendre; $('cal-passer').onclick = () => commencer(); $('b-reprendre').onclick = () => pause(false); $('b-pause').onclick = () => pause(true);
 $('cal-camera').onclick = () => { iCam = (iCam + 1) % cameras.length; memo.ecrire('camera', cameras[iCam].deviceId); jouerPC(cameras[iCam].deviceId); };
 const texteSon = () => { $('b-son').textContent = son.muet ? 'Remettre le son' : 'Couper le son'; $('b-musique').textContent = son.sansMusique ? 'Remettre la musique' : 'Couper la musique'; $('b-muet').classList.toggle('non', son.muet); $('b-muet').title = son.muet ? 'Remettre le son (M)' : 'Couper le son (M)'; $('b-muet').setAttribute('aria-pressed', son.muet); };
 const muet = () => { son.couper(!son.muet); texteSon(); }; $('b-son').onclick = $('b-muet').onclick = muet; $('b-musique').onclick = () => { son.couperMusique(!son.sansMusique); memo.ecrire('musique', son.sansMusique ? 'non' : 'oui'); texteSon(); }; if (memo.lire('musique') === 'non') son.couperMusique(true); texteSon();
