@@ -7,6 +7,7 @@ const PAS = [
   { court: 'Cadrage' },
   { court: 'Marche', titre: 'Marche sur place', aide: 'Balance les bras le long du corps, l’un après l’autre. Le rôdeur marche avec toi.', secours: 'Balance plus grand, les mains loin devant puis loin derrière, sous les épaules.', dur: 1.6, lu: D => D.marche.actif && D.marche.v > .7 },
   { court: 'Course', titre: 'Cours', aide: 'Plie les coudes et accélère le balancement.', secours: 'Plus vite : environ trois balancements par seconde.', dur: 1.2, lu: D => D.marche.v > 2.7 },
+  { court: 'Recul', titre: 'Recule', aide: 'Écarte les deux bras de chaque côté, mains basses, et tiens. Le rôdeur recule.', secours: 'Bras tendus sur les côtés, mains plus loin du corps, sous les épaules.', dur: 1, lu: D => D.recul.actif },
   { court: 'Garde', titre: 'Monte ta garde', aide: 'Les deux poings près du visage, les coudes bas.', secours: 'Rapproche encore les poings de tes joues.', dur: 1, lu: D => D.garde > .6 },
   { court: 'Coups', titre: 'Frappe quatre fois', aide: 'Des directs, des crochets, des uppercuts. Ramène la main à chaque fois.', secours: 'Pars de la garde et frappe franchement vers l’écran.' },
   { court: 'Arc', titre: 'Tire à l’arc', aide: 'Un bras tendu devant toi, l’autre main à la joue, coude haut. Puis écarte la main d’un coup sec.', secours: 'Lève le coude de la main qui tient la corde à hauteur d’épaule.' } ];

@@ -25,7 +25,8 @@ export class Combat {
   /** io : { son, ecran(evt, data) }. L'écran affiche, le combat ne connaît pas la page. */
   constructor(R, M, P, modeles, io) {
     this.R = R; this.M = M; this.P = P; this.io = io; this.niveau = NIVEAUX.normal; this.E = []; this.T = 0; this.lent = 1; this.gel = 0; this.mode = 'attente'; this.t = 0; this.vP = 0; this.autour = 0; this.mur = -999; this.arriere = 999; this.objets = []; this.zone = null;
-    this.entree = { garde: 0, x: 0, bas: 0, filme: false, v: 0, cap: null, arc: false, tension: 0, pitch: 0, yaw: 0 }; this.pool = {}; for (const k in SORTES) this.pool[k] = Array.from({ length: SORTES[k].nb }, (_, i) => this.fabriquer(modeles[k], k, i));
+    this.entree = { garde: 0, x: 0, bas: 0, filme: false, v: 0, cap: null, arc: false, tension: 0, pitch: 0, yaw: 0, but: null }; // v négatif : il recule. but : point { x, z } à rejoindre en reculant, commencé arc bandé
+    this.pool = {}; for (const k in SORTES) this.pool[k] = Array.from({ length: SORTES[k].nb }, (_, i) => this.fabriquer(modeles[k], k, i));
     this.arc = new Arc(P, R.scene); this.F = new Fleches(R, M); P.onThud = () => this.auSol(P); P.onPas = (v, c) => io.son?.pas(v, this.surface(P.pos)); P.onGlisse = a => M.pousser(a.pos, .3); this.reset();
   }
   fabriquer(modele, k, i) {
@@ -119,6 +120,20 @@ export class Combat {
     if (best) { let libre = true; const n = Math.ceil(best.L / .5); for (let i = 3; i < n - 1; i++) { const p = V().lerpVectors(o, best.p, i / n); if (this.M.plein(p.x, p.y, p.z)) { libre = false; break; } } if (!libre) best = null; } this.verrou = best; if (best) return best.p;
     const p = o.clone(); for (let i = 0; i < 260; i++) { p.addScaledVector(d, .3); if (i > 8 && this.M.plein(p.x, p.y, p.z)) break; } return p;
   }
+  /** Hausse vers un adversaire, vue de l'épaule du héros s'il était en (x, z), et si rien ne masque ni la visée ni la flèche. */
+  ligne(e, x, z) {
+    const y = this.M.hauteur(x, z) + 1.76, c = e.f.world('spine02', V()), r = droite(Math.atan2(c.x - x, c.z - z)); let hausse = 0, libre = true;
+    for (const k of [.68, 0]) { const a = V(x + r.x * k, y, z + r.z * k), v = c.clone().sub(a), L = v.length(), n = Math.ceil(L / .3); if (k) { hausse = Math.atan2(v.y, Math.hypot(v.x, v.z)); a.addScaledVector(v, -1.3 / L); } for (let i = k ? 5 : 2; i < n - 2 && libre; i++) { const p = V().lerpVectors(a, c, i / n); libre = !this.M.plein(p.x, p.y, p.z, .1); } } return { hausse, libre };
+  }
+  /** Trop près sous un archer posté : point où reculer, vers le milieu du chemin, pour le tirer à l'aise. null si la place est bonne, ou si reculer n'y change rien. */
+  placeTir(e) {
+    const p = this.P.pos, bon = (x, z) => { const l = this.ligne(e, x, z); return l.libre && l.hausse < .80; }; if (!e.poste || bon(p.x, p.z)) return null;
+    for (let d = .5; d <= 15; d += .5) { const z = p.z + d, x = lerp(p.x, this.M.couloir(z)[0], Math.min(1, d / 13)); if (z > this.arriere) break; if (bon(x, z)) return { x, z: Math.min(this.arriere, z + .4) }; } return null;
+  }
+  /** Avance du héros vers ce point, sans se retourner. */
+  rejoindre(dt) {
+    const E = this.entree, p = this.P.pos, x = E.but ? E.but.x - p.x : 0, z = E.but ? E.but.z - p.z : 0, l = Math.hypot(x, z); if (E.but && (z < .05 || (E.butT -= dt) < 0)) E.but = null; this.vP += ((E.but ? -2 : 0) - this.vP) * (1 - Math.exp(-9 * dt)); if (E.but) { p.x -= x / l * this.vP * dt; p.z -= z / l * this.vP * dt; }
+  }
   decocher(cam) {
     const P = this.P, k = P.tension; P.tension = 0; if (k < .3 || P.arc < .7) return false; P.recul = 1; const g = P.f.glove('L', V()), c = this.viser(cam, this.entree.filme ? .13 : .035).clone(), L = c.distanceTo(g), v = lerp(30, 52, k), G = 3.2, t = L / v; if (this.verrou) c.addScaledVector(this.verrou.e.v || V(), t * .8); c.y += .5 * G * t * t; const dir = c.sub(g).normalize(); this.F.tirer(g.addScaledVector(dir, .1), dir, v, { heros: true, dg: lerp(13, 32, k), g: G, mur: p => { this.io.son?.fiche(p.distanceTo(P.pos)); this.R.poussiere(p, 3, .2); } }); this.j.st.tires++; this.io.son?.corde(k); this.R.shake = Math.max(this.R.shake, .12); return true;
   }
@@ -139,10 +154,11 @@ export class Combat {
   // ---------------------------------------------------------------- boucle
   bougerHeros(dt) {
     const P = this.P, E = this.entree, x = this.cible; this.poingT = Math.max(0, (this.poingT || 0) - dt); const libre = this.mode === 'jeu' && P.state === 'garde', arc = libre && E.arc && this.arcPossible(); P.arcT = arc ? 1 : 0; if (!arc) { P.tension = Math.max(0, P.tension - dt * 4); } else P.tension = P.recul > .35 ? 0 : E.tension;
-    if (arc) { P.visee.pitch = E.pitch; P.visee.yaw = 0; P.yaw += ecart(P.yaw, E.yaw) * (1 - Math.exp(-20 * dt)); P.cbT = 0; this.vP += (0 - this.vP) * (1 - Math.exp(-9 * dt)); P.opp = null; }
+    if (arc) { P.visee.pitch = E.pitch; P.visee.yaw = 0; P.yaw += ecart(P.yaw, E.yaw) * (1 - Math.exp(-20 * dt)); P.cbT = 0; P.opp = null; this.rejoindre(dt); }
     else if (this.enCombat && x && libre) {
-      const d = V().copy(x.A.pos).sub(P.pos).setY(0), L = d.length(), c = Math.atan2(d.x, d.z); P.yaw += ecart(P.yaw, c) * (1 - Math.exp(-9 * dt)); P.cbT = 1; P.opp = L < 3.4 ? x.A : null; d.normalize(); let v = 0; const veut = this.T - (this.recents[this.recents.length - 1] ?? -9) < .7 || E.v > .5; if (L > x.S.dist + .22 && L < 4.2 && veut && x.etat !== 'sol') v = Math.min(3.6, (L - x.S.dist) * 5); else if (L < x.S.dist - .30 && x.etat !== 'sol') v = -1.2; else if (x.etat === 'sol' && L < 1.5) v = -1.0; this.vP = lerp(this.vP, v, 1 - Math.exp(-10 * dt)); P.pos.addScaledVector(d, this.vP * dt);
-    } else if (libre) { const v = this.poingT > .3 ? 0 : E.v; P.cbT = this.poingT > 0 || E.garde > .6 && v < .5 ? 1 : 0; P.opp = null; this.vP += (v - this.vP) * (1 - Math.exp(-(v > this.vP ? 5 : 8) * dt)); if (E.cap !== null && v > .2) P.yaw += clamp(ecart(P.yaw, E.cap) * (1 - Math.exp(-9 * dt)), -7 * dt, 7 * dt); P.pos.addScaledVector(devant(P.yaw), this.vP * dt); }
+      const d = V().copy(x.A.pos).sub(P.pos).setY(0), L = d.length(), c = Math.atan2(d.x, d.z); P.yaw += ecart(P.yaw, c) * (1 - Math.exp(-9 * dt)); P.cbT = 1; P.opp = L < 3.4 ? x.A : null; d.normalize(); let v = 0; const veut = this.T - (this.recents[this.recents.length - 1] ?? -9) < .7 || E.v > .5; if (E.v < -.2 && !P.busy()) v = -2.2; else if (L > x.S.dist + .22 && L < 4.2 && veut && x.etat !== 'sol') v = Math.min(3.6, (L - x.S.dist) * 5); else if (L < x.S.dist - .30 && x.etat !== 'sol') v = -1.2; else if (x.etat === 'sol' && L < 1.5) v = -1.0; this.vP = lerp(this.vP, v, 1 - Math.exp(-10 * dt)); P.pos.addScaledVector(d, this.vP * dt);
+    } else if (libre && E.but && Math.abs(E.v) < .5 && E.garde < .5) { P.cbT = 0; P.opp = null; this.rejoindre(dt); } // flèche partie trop tôt : il finit de reculer
+    else if (libre) { E.but = null; const v = this.poingT > .3 && E.v > 0 ? 0 : E.v; P.cbT = this.poingT > 0 || E.garde > .6 && Math.abs(v) < .5 ? 1 : 0; P.opp = null; this.vP += (v - this.vP) * (1 - Math.exp(-(Math.abs(v) > Math.abs(this.vP) ? 5 : 8) * dt)); if (E.cap !== null && Math.abs(v) > .2) P.yaw += clamp(ecart(P.yaw, E.cap) * (1 - Math.exp(-9 * dt)), -7 * dt, 7 * dt); P.pos.addScaledVector(devant(P.yaw), this.vP * dt); }
     else this.vP *= Math.exp(-10 * dt);
     this.M.pousser(P.pos, .34); for (const o of this.objets) if (!o.casse) { const dx = P.pos.x - o.x, dz = P.pos.z - o.z, l = Math.hypot(dx, dz) || .01, r = o.r + .32; if (l < r) { P.pos.x += dx / l * (r - l); P.pos.z += dz / l * (r - l); } } P.pos.z = clamp(P.pos.z, this.mur, this.arriere); const h = this.M.hauteur(P.pos.x, P.pos.z); P.pos.y = P.pos.y > h + .5 ? h : lerp(P.pos.y, h, 1 - Math.exp(-22 * dt));
   }

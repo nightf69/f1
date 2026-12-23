@@ -24,14 +24,14 @@ export class Detect {
     this.reseau = reseau; this.traits = new Traits();
     this.on = on; this.track = { ok: false, x: 0, duck: 0, pitch: 0, yaw: 0, roll: 0, hp: 0, hy: 0, hr: 0, arm: { L: null, R: null } }; this.garde = 0; this.x = 0; this.bas = 0; this.sens = 1; this.seuil = { deux: .55, seul: .97, relache: .6, croise: .3 }; this.lead = 'L'; this.reset();
   }
-  reset() { this.F = {}; this.traits.vider(); this.pr = { L: null, R: null }; this.libre = { L: true, R: true }; this.t = 0; this.n0 = null; this.der = { L: -9, R: -9 }; this.vu = 0; this.levesT = 0; this.gardeT = 0; this.presence = 0; this.marche = { v: 0, cad: 0, amp: 0, ph: 0, m: null, sg: 0, tz: -9, demi: .5, pic: 0, n: 0, lent: 0 }; this.arc = { actif: false, t: 0, tension: 0, pitch: 0, cote: null, quitte: 0 }; this.vire = 0; }
+  reset() { this.F = {}; this.traits.vider(); this.pr = { L: null, R: null }; this.libre = { L: true, R: true }; this.t = 0; this.n0 = null; this.der = { L: -9, R: -9 }; this.vu = 0; this.levesT = 0; this.gardeT = 0; this.presence = 0; this.marche = { v: 0, cad: 0, amp: 0, ph: 0, m: null, sg: 0, tz: -9, demi: .5, pic: 0, n: 0, lent: 0 }; this.recul = { actif: false, t: 0, non: 0 }; this.arc = { actif: false, t: 0, tension: 0, pitch: 0, cote: null, quitte: 0 }; this.vire = 0; }
   filtre(k, p, dt, ...a) { return (this.F[k] || (this.F[k] = euro3(...a)))(p, dt); }
 
   /** wl : points 3D en mètres ; lm : points dans l'image (0..1) ; asp : largeur / hauteur ; t : secondes. */
   lire(wl, lm, asp, t) {
-    const dt = clamp(t - this.t, .008, .12); this.t = t; this.pas = lerp(this.pas || .033, dt, .08); const T = this.track; if (!wl || !lm) { this.presence = Math.max(0, this.presence - dt * 4); if (this.presence <= 0) { T.ok = false; this.marche.v = 0; this.arc.actif = false; } this.cadre = 'personne'; return; }
+    const dt = clamp(t - this.t, .008, .12); this.t = t; this.pas = lerp(this.pas || .033, dt, .08); const T = this.track; if (!wl || !lm) { this.presence = Math.max(0, this.presence - dt * 4); this.recul.actif = false; this.recul.t = 0; if (this.presence <= 0) { T.ok = false; this.marche.v = 0; this.arc.actif = false; } this.cadre = 'personne'; return; }
     const P = i => [wl[i].x, -wl[i].y, -wl[i].z], I = i => [lm[i].x * asp, lm[i].y], vis = i => lm[i].visibility ?? 1; const vuB = Math.min(vis(N.epG), vis(N.epD)), vuH = Math.min(vis(N.haG), vis(N.haD));
-    if (vuB < .4) { this.presence = Math.max(0, this.presence - dt * 4); if (this.presence <= 0) T.ok = false; this.cadre = 'personne'; return; } this.presence = Math.min(1, this.presence + dt * 5);
+    if (vuB < .4) { this.recul.actif = false; this.recul.t = 0; this.presence = Math.max(0, this.presence - dt * 4); if (this.presence <= 0) T.ok = false; this.cadre = 'personne'; return; } this.presence = Math.min(1, this.presence + dt * 5);
 
     // ---- cadrage : échelle du corps dans l'image, position de repos
     const eG = I(N.epG), eD = I(N.epD), hG = I(N.haG), hD = I(N.haD), ms = [(eG[0] + eD[0]) / 2, (eG[1] + eD[1]) / 2], mh = [(hG[0] + hD[0]) / 2, (hG[1] + hD[1]) / 2], tor = Math.hypot(ms[0] - mh[0], ms[1] - mh[1]), lar = Math.hypot(eG[0] - eD[0], eG[1] - eD[1]), nz = I(N.nez), ec = Math.max(lar, vuH > .5 ? tor * .68 : 0);
@@ -59,13 +59,19 @@ export class Detect {
     // garde : les deux poings près du visage, dans l'image
     const pres = s => { const d = [b[s].ima[0] - nz[0], b[s].ima[1] - nz[1]]; return Math.abs(d[0]) < S * .82 && d[1] > -S * .55 && d[1] < S * .78 ? 1 : 0; }, g = pres('L') * pres('R') ; this.garde = lerp(this.garde, g, 1 - Math.exp(-dt * (g ? 16 : 11))); this.gardeT = g ? this.gardeT + dt : 0;
     const haut = s => b[s].ima[1] < nz[1] - S * .55 && b[s].imc[1] < b[s].ime[1]; this.levesT = haut('L') && haut('R') ? this.levesT + dt : 0; if (this.levesT > .55 && !this.leve) { this.leve = true; this.on('bras'); } if (!this.levesT) this.leve = false;
-    this.ecartes = ['L', 'R'].every(s => b[s].q[4] > .92 && Math.abs(b[s].q[5]) < .34 && Math.abs(b[s].q[3]) < .30);
+    this.reculer(b, dt);
+  }
+  /** Recul : les deux bras écartés du corps, mains sous les épaules. Tout se lit de face, là où la caméra voit bien.
+      En marchant, les mains restent devant les cuisses ; en garde et à l'arc, une main au moins est au visage. */
+  reculer(b, dt) {
+    const R = this.recul, k = R.actif ? .8 : 1, ouvert = s => { const q = b[s].q, x = q[4] - q[0], y = q[5] - q[1]; return b[s].vu > .25 && x > .46 * k && q[2] - q[0] > .17 * k && x > q[2] - q[0] && y < .12 && x > -y * .48 * k; };
+    R.leve = this.levesT ? .7 : Math.max(0, (R.leve || 0) - dt); /* bras qui redescendent après l'onde */ const oui = ouvert('L') && ouvert('R') && !this.arc.actif && !R.leve && this.garde < .5; R.t = oui ? R.t + dt : 0; R.non = oui ? 0 : R.non + dt; if (R.t > .22) R.actif = true; else if (R.non > .1) R.actif = false;
   }
 
   /** Bras qui balancent : l'un avance pendant que l'autre recule. La cadence donne la marche ou la course. */
   marcher(b, wl, dt, t, S) {
     const M = this.marche, h = (s, e, p) => (b[s].ime[1] - b[s].ima[1]) / S + -(wl[p].z - wl[e].z) * 1.3, bas = s => b[s].ima[1] > b[s].ime[1] - S * .12, vu = Math.min(b.L.vu, b.R.vu) > .3, m = h('L', N.epG, N.poG) - h('R', N.epD, N.poD);
-    if (M.m === null) M.m = m; M.m += (m - M.m) * (1 - Math.exp(-dt / .6)); const x = m - M.m, libre = vu && bas('L') && bas('R') && this.garde < .45 && !this.arc.actif; M.x = x; M.pic = Math.max(M.pic, Math.abs(x)); const seuil = clamp(M.amp * .22, .07, .16), sg = x > seuil ? 1 : x < -seuil ? -1 : 0;
+    if (M.m === null) M.m = m; M.m += (m - M.m) * (1 - Math.exp(-dt / .6)); const x = m - M.m, libre = vu && bas('L') && bas('R') && this.garde < .45 && !this.arc.actif && !this.recul.actif; M.x = x; M.pic = Math.max(M.pic, Math.abs(x)); const seuil = clamp(M.amp * .22, .07, .16), sg = x > seuil ? 1 : x < -seuil ? -1 : 0;
     if (sg && sg !== M.sg) { const d = t - M.tz; if (M.sg) { if (d > .13 && d < 1.0 && M.pic > .15 && libre) { M.demi = M.n ? lerp(M.demi, d, .45) : d; M.amp = M.n ? lerp(M.amp, M.pic, .5) : M.pic; M.n++; this.on('pas', { n: M.n }); } else M.n = 0; } M.sg = sg; M.tz = t; M.pic = 0; M.ph = sg > 0 ? .25 : .75; }
     else M.ph0 = Math.min(.62, (t - M.tz) / Math.max(.2, M.demi) * .5);
     const actif = libre && M.n >= 1 && t - M.tz < Math.max(.5, M.demi * 1.6); if (!actif && t - M.tz > .9) M.n = 0; const plie = s => { const q = b[s].q, u = [q[2] - q[0], q[3] - q[1]], f = [q[4] - q[2], q[5] - q[3]]; return Math.hypot(...f) < .30 || f[1] > .05 ? 1 : 0; }; M.plie = lerp(M.plie || 0, (plie('L') + plie('R')) / 2, 1 - Math.exp(-dt * 3)); M.cad = actif ? 1 / M.demi : 0; const c = M.n < 2 ? Math.min(1.6, M.cad) : M.cad + M.plie * .35, but = !actif ? 0 : c < 2.35 ? clamp(.5 + c * 1.12, 1.4, 3) : clamp(3 + (c - 2.35) * 3.2, 3, 5.6); M.v += (but - M.v) * (1 - Math.exp(-dt * (but > M.v ? 5 : 9))); if (M.v < .05) M.v = 0; M.actif = actif;
@@ -88,7 +94,7 @@ export class Detect {
 
   /** Un coup est déclaré quand le réseau en est sûr, ou d'accord avec lui-même sur deux images. Caméra lente : seuils plus bas. */
   coups(b, t) {
-    if (!this.reseau || this.traits.h.length < 3 || this.arc.actif || (this.marche.actif && this.marche.n > 1) || t - (this.arc.finT || -9) < .35) return;
+    if (!this.reseau || this.traits.h.length < 3 || this.arc.actif || this.recul.t > .1 || (this.marche.actif && this.marche.n > 1) || t - (this.arc.finT || -9) < .35) return;
     for (const s of ['L', 'R']) {
       const p = this.reseau.lire(this.traits.vecteur(s)), av = this.pr[s]; this.pr[s] = p; if (b[s].vu < .25) continue; if (!this.libre[s]) { if (p[0] > this.seuil.relache && t - this.der[s] > .16) this.libre[s] = true; continue; }
       if (t - this.der[s] < .20 || this.levesT > .1) continue; let k = 0, v = 0; for (let i = 1; i < 5; i++) { const x = av ? (p[i] + av[i]) / 2 : p[i] / 2; if (x > v) { v = x; k = i; } } const q = this.seuil, lent = q.fixe ? 0 : clamp((this.pas - .042) / .024, 0, 1), deux = lerp(q.deux, .35, lent), seul = lerp(q.seul, .70, lent), o1 = t - this.der[s === 'L' ? 'R' : 'L'] < .34 ? q.croise : 0; let sur = v * this.sens > deux + o1 && p[k] > .5; if (!sur) for (let i = 1; i < 5; i++) if (p[i] * this.sens > seul + o1 * .5) { sur = true; k = i; } if (!sur) continue;

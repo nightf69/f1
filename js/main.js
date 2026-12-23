@@ -57,7 +57,7 @@ function tour(dt) {
 function image(dt) { R.suivre(P.pos); R.foyer = K.foyer; R.dessiner(dt); }
 /** Le jeu garde sa vitesse même si l'image ne suit pas : une image longue compte pour plusieurs pas. */
 function boucle(t) {
-  requestAnimationFrame(boucle); const brut = (t - t0) / 1000; t0 = t; if (brut <= 0) return; const d0 = performance.now(), dt = Math.min(brut, .2), n = Math.ceil(dt / .034); temps += dt; entrees(dt); for (let i = 0; i < n; i++) tour(dt / n); image(dt); if (ou() === 'jeu') { jauges(); ambiance(dt); marques.dessiner(enPause ? 0 : dt, filme()); } son.ambiance(P.pos, M.inf.points.feux); vues(t); calcul += (performance.now() - d0 - calcul) * .05; if (brut < 1) adapter(brut * 1000, t);
+  requestAnimationFrame(boucle); const brut = (t - t0) / 1000; t0 = t; if (brut <= 0) return; const d0 = performance.now(), dt = Math.min(brut, .2), n = Math.ceil(dt / .034); temps += dt; entrees(dt); conseil(dt); for (let i = 0; i < n; i++) tour(dt / n); image(dt); if (ou() === 'jeu') { jauges(); ambiance(dt); marques.dessiner(enPause ? 0 : dt, filme()); } son.ambiance(P.pos, M.inf.points.feux); vues(t); calcul += (performance.now() - d0 - calcul) * .05; if (brut < 1) adapter(brut * 1000, t);
 }
 /** Ajuste la définition à ce que l'ordinateur tient vraiment. */
 function adapter(ms, t) {
@@ -88,11 +88,11 @@ const mot = $('mot'), grand = $('grand'), dire = (t, d = 1.5, s = '') => { grand
 let lieuT = 0; function lieu(nom, aide = '', d = 7000) { $('l-nom').textContent = nom; $('l-aide').textContent = fr(aide); $('lieu').classList.add('va'); clearTimeout(lieuT); lieuT = setTimeout(() => $('lieu').classList.remove('va'), aide ? d : 3600); }
 // [à la caméra, au clavier]
 const AIDES = {
-  marche: ['Balance les bras pour avancer, penche-toi pour tourner.', 'Flèches pour avancer, Maj pour courir, souris pour regarder autour.'],
+  marche: ['Balance les bras pour avancer, penche-toi pour tourner.', 'Flèches pour avancer ou reculer, Maj pour courir, souris pour regarder autour.'],
   0: ['Frappe pour de vrai. Poings au visage pour parer, penche-toi pour esquiver.', 'F et J frappent, Espace pare, les flèches esquivent.'],
   1: ['Trois coups qui touchent, puis un crochet ou un uppercut : l’adversaire décolle.', 'Trois coups qui touchent, puis un crochet (D, K) ou un uppercut (C, N) : l’adversaire décolle.'],
   2: ['Le colosse prépare ses coups longtemps. Esquive, puis frappe pendant qu’il est ouvert.', 'Le colosse prépare ses coups longtemps. Esquive, puis frappe pendant qu’il est ouvert.'],
-  3: ['Deux archers sur le rempart. Un bras tendu, l’autre main à la joue, puis lâche.', 'Deux archers sur le rempart. Clic ou R maintenu pour tendre l’arc, relâche pour tirer.'] };
+  3: ['Deux archers sur le rempart. Un bras tendu, l’autre main à la joue, puis lâche. Trop près : écarte les deux bras, mains basses, tu recules.', 'Deux archers sur le rempart. Clic ou R maintenu pour tendre l’arc, relâche pour tirer. Trop près : flèche bas pour reculer.'] };
 const aide = k => AIDES[k]?.[filme() ? 0 : 1] || '';
 
 function evenement(e, d) {
@@ -126,30 +126,43 @@ function gagner() {
 
 // ------------------------------------------------------------------ entrées
 const touches = {}, axe = (a, b, c, d) => (touches[a] || touches[b] ? 1 : 0) - (touches[c] || touches[d] ? 1 : 0); let clic = false, arcK = null;
+const versEpaule = (e, y, c = e.f.world('spine02', new THREE.Vector3())) => { let p = 0; for (let i = 0; i < 3; i++) { const o = droite(y).multiplyScalar(.68).add(P.pos); o.y += 1.76; const v = c.clone().sub(o); y = Math.atan2(v.x, v.z); p = Math.atan2(v.y, Math.hypot(v.x, v.z)); } return { yaw: y, pitch: p }; };
 /** Direction, vue depuis l'épaule du tireur, de l'adversaire le plus proche de l'axe donné. */
 function cibler(yaw, large) {
-  let best = null, bs = large; for (const e of C.E) { if (!e.vivant || !e.f.group.visible) continue; const c = e.f.world('spine02', new THREE.Vector3()); let y = yaw, p = 0; for (let i = 0; i < 3; i++) { const o = droite(y).multiplyScalar(.68).add(P.pos); o.y += 1.76; const v = c.clone().sub(o); y = Math.atan2(v.x, v.z); p = Math.atan2(v.y, Math.hypot(v.x, v.z)); } const L = c.distanceTo(P.pos), s = Math.abs(ecart(yaw, y)) + L * .006 + (e.etat === 'sol' ? .3 : 0); if (L < 46 && s < bs) { bs = s; best = { e, yaw: y, pitch: p }; } } return best;
+  let best = null, bs = large; for (const e of C.E) { if (!e.vivant || !e.f.group.visible) continue; const c = e.f.world('spine02', new THREE.Vector3()); const { yaw: y, pitch: p } = versEpaule(e, yaw, c), L = c.distanceTo(P.pos), s = Math.abs(ecart(yaw, y)) + L * .006 + (e.etat === 'sol' ? .3 : 0) + (e.poste && !C.ligne(e, P.pos.x, P.pos.z).libre ? .6 : 0); if (L < 46 && s < bs) { bs = s; best = { e, yaw: y, pitch: p }; } } return best;
+}
+/** Hausse la plus haute qu'il puisse viser, environ 70 degrés. */
+const HAUSSE = 1.22, RECUL = -1.8;
+/** Au début du tir : cible, et place où reculer si elle est trop haute ou masquée par le mur. */
+const viserA = (c, y, p) => { const E = C.entree; E.but = c ? C.placeTir(c.e) : null; E.butT = 9; return { t: 0, e: c?.e, vu: E.but && { yaw: c.yaw, pitch: c.pitch }, yaw: c ? c.yaw : y, pitch: c ? c.pitch : p }; };
+/** Pendant que le héros recule arc bandé, la visée reste sur sa cible : renvoie de combien elle a tourné. */
+function suivreCible() {
+  const a = arcK, v = a.vu; if (!v) return [0, 0]; if (!a.e.vivant) { C.entree.but = a.vu = null; return [0, 0]; } const c = versEpaule(a.e, v.yaw); a.vu = !C.entree.but && C.vP > -.05 ? null : c; return [ecart(v.yaw, c.yaw), c.pitch - v.pitch];
+}
+/** Deux archers au-dessus de la tête : on dit comment s'éloigner. */
+let sousT = 0; function conseil(dt) {
+  const dessous = C.E.some(e => e.vivant && e.poste && Math.atan2(e.A.pos.y - P.pos.y, Math.hypot(e.A.pos.x - P.pos.x, e.A.pos.z - P.pos.z)) > .92), haut = dessous && ou() === 'jeu' && C.mode === 'jeu' && !C.enCombat && !C.entree.arc && C.entree.v > -.2; if ((C.entree.arc || !dessous) && al.startsWith('Trop près des')) alerte('', 1); sousT = haut ? sousT + dt : Math.min(sousT, 0); if (sousT > 1.2) { sousT = -9; alerte(filme() ? 'Trop près des archers : écarte les deux bras, mains basses, pour reculer' : 'Trop près des archers : flèche bas pour reculer', 5000); }
 }
 function entrees(dt) {
-  const E = C.entree; if (cine || C.mode === 'attente' || ou() !== 'jeu') { E.v = E.garde = E.x = E.bas = 0; E.cap = null; E.arc = false; E.tension = 0; arcK = null; if (!filme() || !points) { P.track = null; P.phJoueur = null; } if (ou() !== 'calibrage') return; }
+  const E = C.entree; if (cine || C.mode === 'attente' || ou() !== 'jeu') { E.v = E.garde = E.x = E.bas = 0; E.cap = null; E.arc = false; E.tension = 0; E.but = null; arcK = null; if (!filme() || !points) { P.track = null; P.phJoueur = null; } if (ou() !== 'calibrage') return; }
   if (!filme()) {
     E.filme = false; P.track = null; P.phJoueur = null; P.bras = 1; const dx = axe('ArrowRight', 'KeyD', 'ArrowLeft', 'KeyA'), dz = axe('ArrowUp', 'KeyW', 'ArrowDown', 'KeyS'), fl = (touches.ArrowLeft ? 1 : 0) - (touches.ArrowRight ? 1 : 0), tend = (clic || touches.KeyR) && C.arcPossible();
-    if (tend && !arcK) { const c = cibler(K.yaw, .5); arcK = { t: 0 }; E.yaw = c ? c.yaw : K.yaw; E.pitch = c ? c.pitch : 0; } if (tend) { arcK.t += dt; E.tension = Math.min(1, arcK.t / .8); E.yaw += fl * .8 * dt; E.pitch = clamp(E.pitch + axe('ArrowUp', '', 'ArrowDown', '') * .5 * dt, -.9, .85); } else { if (arcK && !(clic || touches.KeyR)) C.decocher(R.camera); if (!(clic || touches.KeyR)) arcK = null; } E.arc = tend; E.garde = touches.Space ? 1 : 0; E.x = fl;
-    if (C.enCombat) { E.bas = touches.ArrowDown ? 1 : 0; E.v = touches.ArrowUp ? 1 : 0; E.cap = null; } else { E.bas = 0; const on = dx || dz; E.v = on && !E.garde ? (touches.ShiftLeft || touches.ShiftRight ? 5.2 : 3) : 0; E.cap = on ? K.yaw - Math.atan2(dx, dz) : null; } return;
+    if (tend && !arcK) { let c = cibler(K.yaw, .5); if (!c) { c = cibler(K.yaw, 1.4); if (c && !(c.e.poste && (c.pitch > .7 || !C.ligne(c.e, P.pos.x, P.pos.z).libre))) c = null; } arcK = viserA(c, K.yaw, 0); E.yaw = arcK.yaw; E.pitch = arcK.pitch; } if (tend) { arcK.t += dt; const [sy, sp] = suivreCible(); E.yaw += sy; E.pitch += sp; E.tension = Math.min(1, arcK.t / .8); E.yaw += fl * .8 * dt; E.pitch = clamp(E.pitch + axe('ArrowUp', '', 'ArrowDown', '') * .5 * dt, -.9, HAUSSE); } else { if (arcK && !(clic || touches.KeyR)) C.decocher(R.camera); if (!(clic || touches.KeyR)) arcK = null; } E.arc = tend; E.garde = touches.Space ? 1 : 0; E.x = fl;
+    if (C.enCombat) { E.bas = touches.ArrowDown ? 1 : 0; E.v = touches.KeyS ? RECUL : touches.ArrowUp ? 1 : 0; E.cap = null; } else { E.bas = 0; const on = dx || dz, dos = dz < 0; E.v = !on || E.garde ? 0 : dos ? RECUL : touches.ShiftLeft || touches.ShiftRight ? 5.2 : 3; E.cap = !on ? null : dos ? K.yaw + Math.atan2(dx, -dz) : K.yaw - Math.atan2(dx, dz); /* en arrière, il garde les yeux devant lui */ } return;
   }
-  const vu = performance.now() - dernierPoint < 600 && D.track.ok, A = D.arc, Q = D.marche; E.filme = vu; E.garde = vu ? D.garde : 0; E.x = vu ? D.x : 0; E.bas = vu ? D.bas : 0; P.track = vu ? D.track : null; E.v = vu ? Q.v : 0; P.phJoueur = vu && Q.actif ? D.phase : null; P.bras = vu && Q.actif ? clamp(.55 + Q.amp * .8, .7, 1.3) : 1;
+  const vu = performance.now() - dernierPoint < 600 && D.track.ok, A = D.arc, Q = D.marche; E.filme = vu; E.garde = vu ? D.garde : 0; E.x = vu ? D.x : 0; E.bas = vu ? D.bas : 0; P.track = vu ? D.track : null; E.v = !vu ? 0 : D.recul.actif ? RECUL : Q.v; P.phJoueur = vu && Q.actif ? D.phase : null; P.bras = vu && Q.actif ? clamp(.55 + Q.amp * .8, .7, 1.3) : 1;
   // on tourne en se penchant ; droit, le chemin ramène vers l'avant
-  const but = Math.atan2(N.chemin(P.pos.z - 5, P.pos.x) - P.pos.x, -5), l = D.vire, [cx, lx] = M.couloir(P.pos.z - 4), serre = .20 + .6 * clamp(Math.abs(P.pos.x - cx) - lx + .8, 0, 1); /* le passage se resserre devant : on se recentre plus vite */ E.cap = P.yaw + l * .24 + ecart(P.yaw, but) * serre * clamp(1 - Math.abs(l) * 3, 0, 1);
+  const but = E.v < 0 ? Math.atan2(P.pos.x - N.chemin(P.pos.z + 5, P.pos.x), -5) : Math.atan2(N.chemin(P.pos.z - 5, P.pos.x) - P.pos.x, -5), l = D.vire, [cx, lx] = M.couloir(P.pos.z - 4), serre = .20 + .6 * clamp(Math.abs(P.pos.x - cx) - lx + .8, 0, 1); /* le passage se resserre devant : on se recentre plus vite */ E.cap = P.yaw + l * .24 + ecart(P.yaw, but) * serre * clamp(1 - Math.abs(l) * 3, 0, 1);
   // coincé contre un pilier ou un rocher : on se tourne vers le milieu du chemin le temps de le contourner
   const pas = Math.hypot(P.pos.x - coin.x, P.pos.z - coin.z); coin.x = P.pos.x; coin.z = P.pos.z; coin.t = E.v > .8 && !C.enCombat && pas < E.v * dt * .4 ? coin.t + dt : Math.max(0, coin.t - dt * 2); if (coin.t > .35 && coin.fuite <= 0) { coin.recul = coin.t0 > temps - 3; coin.t0 = temps; coin.t = 0; coin.fuite = coin.recul ? 1.5 : .7; } if ((coin.fuite -= dt) > 0) { const c = N.chemin(P.pos.z, P.pos.x) - P.pos.x; if (Math.abs(c) > .8) E.cap = Math.atan2(c, coin.recul ? 4 : -.8); }
   if (vu && A.actif && C.arcPossible()) {
-    if (!arcK) { const c = cibler(C.cible && C.enCombat ? P.yaw : K.yaw, 1.3); arcK = { yaw: c ? c.yaw : K.yaw, pitch: c ? c.pitch : .02 }; } let y = arcK.yaw + A.dx, p = clamp(arcK.pitch + A.dy, -.8, .85); const c = cibler(y, .24); if (c) { const k = clamp(1 - Math.hypot(ecart(y, c.yaw), p - c.pitch) / .20, 0, 1) * .85; y += ecart(y, c.yaw) * k; p = lerp(p, c.pitch, k); } E.arc = true; E.yaw = y; E.pitch = p; E.tension = A.tension;
+    if (!arcK) { const y0 = C.cible && C.enCombat ? P.yaw : K.yaw; let c = cibler(y0, 1.3); if (!c) { c = cibler(y0, 5); if (c?.e.etat === 'repos') c = null; } /* personne devant : il se tourne vers celui qui reste */ arcK = viserA(c, K.yaw, .02); } const [sy, sp] = suivreCible(); arcK.yaw += sy; arcK.pitch += sp; let y = arcK.yaw + A.dx, p = clamp(arcK.pitch + A.dy, -.8, HAUSSE); const c = cibler(y, .24); if (c) { if (c.e.poste) p = Math.min(p, c.pitch + .08); /* au-dessus d'un archer posté il n'y a que le ciel : lever trop haut le bras ne fait pas manquer */ const k = clamp(1 - Math.hypot(ecart(y, c.yaw), p - c.pitch) / .20, 0, 1) * .85; y += ecart(y, c.yaw) * k; p = lerp(p, c.pitch, k); } E.arc = true; E.yaw = y; E.pitch = p; E.tension = A.tension;
   } else { E.arc = false; arcK = null; }
-  if (ou() === 'jeu') { const m = performance.now() - dernierPoint > 1500 ? (mode === 'telephone' ? 'Le téléphone n’envoie plus rien' : 'La caméra ne répond plus') : !D.track.ok ? 'Je ne te vois plus' : D.cadre === 'pres' ? 'Recule un peu' : D.cadre === 'tete' ? 'Ta tête sort de l’image' : ''; if (m !== vuAl) { vuAl = m; $('h-alerte').textContent = m; } }
+  if (ou() === 'jeu') { const m = performance.now() - dernierPoint > 1500 ? (mode === 'telephone' ? 'Le téléphone n’envoie plus rien' : 'La caméra ne répond plus') : !D.track.ok ? 'Je ne te vois plus' : D.cadre === 'pres' ? 'Tu es trop près de la caméra' : D.cadre === 'tete' ? 'Ta tête sort de l’image' : ''; if (m !== vuAl) { vuAl = m; $('h-alerte').textContent = m; } }
 }
 let vuAl = '';
 /** Pendant les essais, le héros refait les gestes sur place. */
-function imiter() { const Q = D.marche, vu = performance.now() - dernierPoint < 600 && D.track.ok; if (!vu) { P.tapis = 0; P.cbT = 0; return; } P.track = D.track; P.tapis = Q.actif ? Math.max(.01, Q.v) : .001; P.cbT = !Q.actif && !D.arc.actif && (D.garde > .4 || temps - coupT < 1.4 || ech?.geste === 'Coups') ? 1 : 0; P.arcT = D.arc.actif ? 1 : 0; if (D.arc.actif) P.tension = D.arc.tension; P.visee.pitch = D.arc.dy; P.visee.yaw = 0; P.phJoueur = Q.actif ? D.phase : null; }
+function imiter() { const Q = D.marche, vu = performance.now() - dernierPoint < 600 && D.track.ok; if (!vu) { P.tapis = 0; P.cbT = 0; return; } P.track = D.track; P.tapis = D.recul.actif ? RECUL : Q.actif ? Math.max(.01, Q.v) : .001; P.cbT = !Q.actif && !D.recul.actif && !D.arc.actif && (D.garde > .4 || temps - coupT < 1.4 || ech?.geste === 'Coups') ? 1 : 0; P.arcT = D.arc.actif ? 1 : 0; if (D.arc.actif) P.tension = D.arc.tension; P.visee.pitch = D.arc.dy; P.visee.yaw = 0; P.phJoueur = Q.actif ? D.phase : null; }
 let coupT = -9;
 function lirePoints(d) { points = d; dernierPoint = performance.now(); D.lire(d.wl, d.lm, d.asp, d.t); if (ou() === 'calibrage') ech?.suivre(); }
 function geste(e, d) {
@@ -169,7 +182,7 @@ addEventListener('keyup', e => { touches[e.code] = false; }); addEventListener('
 const tenu = () => document.pointerLockElement === $('scene'), capturer = () => { if (!filme() && !tenu()) try { $('scene').requestPointerLock()?.catch?.(() => { }); } catch { } }, liberer = () => { if (tenu()) document.exitPointerLock(); };
 $('scene').addEventListener('pointerdown', e => { if (ou() !== 'jeu' || filme() || e.button) return; clic = true; capturer(); }); addEventListener('pointerup', e => { if (!e.button) clic = false; });
 document.addEventListener('pointerlockchange', () => { if (!tenu() && ou() === 'jeu' && !filme() && C.mode !== 'attente' && C.mode !== 'perdu') pause(true); });
-let souris = 0; addEventListener('pointermove', e => { if (ou() === 'jeu' && !filme() && (tenu() || clic)) { const x = clamp(e.movementX || 0, -160, 160), y = clamp(e.movementY || 0, -160, 160), E = C.entree; if (E.arc) { const k = lerp(.0022, .0014, E.tension); E.yaw -= x * k; E.pitch = clamp(E.pitch - y * k, -.9, .85); } else K.tourner(x * .0024, y * .0020); return; } corps.classList.add('souris'); clearTimeout(souris); souris = setTimeout(() => corps.classList.remove('souris'), 2200); });
+let souris = 0; addEventListener('pointermove', e => { if (ou() === 'jeu' && !filme() && (tenu() || clic)) { const x = clamp(e.movementX || 0, -160, 160), y = clamp(e.movementY || 0, -160, 160), E = C.entree; if (E.arc) { const k = lerp(.0022, .0014, E.tension); E.yaw -= x * k; E.pitch = clamp(E.pitch - y * k, -.9, HAUSSE); } else K.tourner(x * .0024, y * .0020); return; } corps.classList.add('souris'); clearTimeout(souris); souris = setTimeout(() => corps.classList.remove('souris'), 2200); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && ou() === 'jeu') pause(true); if (son.c && !enPause) document.hidden ? son.c.suspend() : son.c.resume(); });
 // la musique d'accueil part au premier geste, que le navigateur attend avant tout son
 son.musique('balade'); for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { if (!enPause) son.demarrer(); }, { capture: true });

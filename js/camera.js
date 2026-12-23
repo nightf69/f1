@@ -13,7 +13,7 @@ export class Cadre {
     this.t += dt; const C = this.C, P = C.P, t = this.t, h = V().copy(P.pos), E = C.cible; let m = this.mode, p, c, f = 48, k = 8, kc = 10, mur = true; this.libre = Math.max(0, this.libre - dt);
     if (m === 'jeu') m = P.arcT > .5 ? 'arc' : C.enCombat ? 'combat' : 'marche'; const marche = clamp(C.vP / 5, 0, 1);
     if (m === 'marche') {
-      if (!this.libre) { this.yaw += ecart(this.yaw, P.yaw) * (1 - Math.exp(-(C.entree.filme ? 2.6 : 1.1 + marche * 1.2) * dt * (C.vP > .3 ? 1 : .15))); this.pitch = lerp(this.pitch, 0, 1 - Math.exp(-1.2 * dt)); }
+      if (!this.libre) { this.yaw += ecart(this.yaw, P.yaw) * (1 - Math.exp(-(C.entree.filme ? 2.6 : 1.1 + marche * 1.2) * dt * (Math.abs(C.vP) > .3 ? 1 : .15))); this.pitch = lerp(this.pitch, 0, 1 - Math.exp(-1.2 * dt)); }
       const d = devant(this.yaw), r = droite(this.yaw), L = 3.0 + marche * .55; p = h.clone().addScaledVector(d, -L * Math.cos(this.pitch * .9)).addScaledVector(r, .42); p.y += 1.78 - Math.sin(this.pitch) * L * .9; c = h.clone().addScaledVector(d, 2.6).addScaledVector(r, .30); c.y += 1.38 + this.pitch * 2.2; f = 50 + marche * 6; k = 9;
     } else if (m === 'combat') { // l'épaule droite, assez loin pour voir ceux qui tournent autour
       const y = E ? Math.atan2(E.A.pos.x - h.x, E.A.pos.z - h.z) : P.yaw; this.yaw += ecart(this.yaw, y) * (1 - Math.exp(-4.2 * dt)); this.pitch = lerp(this.pitch, 0, 1 - Math.exp(-3 * dt)); const d = devant(this.yaw), r = droite(this.yaw), n = Math.min(3, C.autour), hp = P.f.headCenter(V()), lx = (hp.x - h.x) * r.x + (hp.z - h.z) * r.z, dist = E ? Math.hypot(E.A.pos.x - h.x, E.A.pos.z - h.z) : 2; this.ec = lerp(this.ec, n, 1 - Math.exp(-1.5 * dt));

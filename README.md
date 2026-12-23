@@ -13,17 +13,17 @@ Le jeu garde la dernière scène atteinte : l'accueil propose d'y repartir.
 
 ## Les gestes
 
-Balance les bras le long du corps pour marcher. Plie les coudes et accélère pour courir. Le rôdeur suit le chemin tout seul ; penche-toi sur le côté pour le quitter.
+Balance les bras le long du corps pour marcher. Plie les coudes et accélère pour courir. Le rôdeur suit le chemin tout seul ; penche-toi sur le côté pour le quitter. Pour reculer, écarte les deux bras de chaque côté, mains basses, et tiens la pose.
 
 Le combat reprend les règles du jeu de boxe. Poings près du visage, tu pares. Penche-toi contre un coup droit ou un uppercut, baisse-toi contre un crochet : l'adversaire reste ouvert une seconde et tes coups font 65 % de dégâts en plus. Un losange rouge se remplit au-dessus de celui qui va frapper. Après trois coups qui touchent, un crochet ou un uppercut projette l'adversaire et renverse ceux de derrière.
 
-Pour l'arc, tends un bras vers l'écran et amène l'autre main à ta joue, coude à hauteur d'épaule. La visée part sur l'ennemi le plus proche de l'axe ; bouge le bras tendu pour la corriger. Écarte la main de la joue d'un coup sec et la flèche part. L'arc ne sort pas quand un adversaire est au contact.
+Pour l'arc, tends un bras vers l'écran et amène l'autre main à ta joue, coude à hauteur d'épaule. La visée part sur l'ennemi le plus proche de l'axe ; bouge le bras tendu pour la corriger. Écarte la main de la joue d'un coup sec et la flèche part. L'arc ne sort pas quand un adversaire est au contact. La visée monte jusqu'à 70 degrés. Sous un archer trop haut ou caché par le mur, le rôdeur recule tout seul pendant que tu bandes l'arc, jusqu'à l'endroit d'où il peut tirer.
 
 Chaque coup porté, paré ou esquivé remplit la jauge d'or. Pleine, lève les deux bras : une onde renverse tout le monde à cinq mètres et demi à la ronde. Si tu tombes, frappe dans le vide pour te relever avant dix. À la troisième chute dans une scène, elle recommence.
 
 ## Au clavier
 
-Les flèches font marcher, Maj fait courir, la souris tourne la caméra. En combat, les flèches esquivent. F et J donnent les droites, D et K les crochets, C et N les uppercuts, Maj vise le corps, Espace pare, E lance l'onde. Garde le clic gauche ou R enfoncé pour tendre l'arc, relâche pour tirer. Échap met en pause, M coupe le son.
+Les flèches font marcher, flèche bas fait reculer sans se retourner, Maj fait courir, la souris tourne la caméra. En combat, les flèches esquivent et S recule. F et J donnent les droites, D et K les crochets, C et N les uppercuts, Maj vise le corps, Espace pare, E lance l'onde. Garde le clic gauche ou R enfoncé pour tendre l'arc, relâche pour tirer. Échap met en pause, M coupe le son.
 
 ## Ce que voit la caméra
 
@@ -31,7 +31,7 @@ L'image reste dans l'appareil qui filme. Avec le téléphone, seules les positio
 
 ## Précision de la lecture
 
-Les essais ont été faits avec une personne virtuelle filmée par une caméra virtuelle et lue par MediaPipe. Ces chiffres ne viennent donc pas d'une vraie webcam. Sur 274 secondes de film, la marche est reconnue sur 95 % des images, la course sur toutes, 28 arcs sur 30 sont vus et aucune flèche ne part toute seule. Le rôdeur démarre environ une demi-seconde après le premier balancement et s'arrête trois quarts de seconde après le dernier. La lecture des coups vient du jeu de boxe, qui en donne les chiffres.
+Les essais ont été faits avec une personne virtuelle filmée par une caméra virtuelle et lue par MediaPipe. Ces chiffres ne viennent donc pas d'une vraie webcam. Sur 274 secondes de film, la marche est reconnue sur 95 % des images, la course sur toutes, 28 arcs sur 30 sont vus et aucune flèche ne part toute seule. Le rôdeur démarre environ une demi-seconde après le premier balancement et s'arrête trois quarts de seconde après le dernier. Le recul a été jugé à part, sur 328 secondes de film : les treize gestes sont vus, une demi-seconde après le début du mouvement, et aucun recul ne part pendant la marche, la course, la garde, les coups ou le tir. La lecture des coups vient du jeu de boxe, qui en donne les chiffres.
 
 ## Si le jeu rame
 
