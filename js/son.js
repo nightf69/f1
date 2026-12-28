@@ -40,9 +40,10 @@ export class Son {
   couper(oui) { this.muet = oui; if (this.g) this.g.gain.setTargetAtTime(oui ? 0 : G.maitre, this.c.currentTime, .02); }
   couperMusique(oui) { this.sansMusique = oui; if (this.mus) this.mus.gain.setTargetAtTime(oui ? 0 : G.musique, this.c.currentTime, .05); }
   /** p : place du héros. feux : [[x, y, z, force]]. Appelé à chaque image, agit dix fois par seconde. */
-  ambiance(p, feux) {
+  ambiance(p, feux, lieu = 'monde') {
     if (!this.c || !this.nappes.feu) return; const t = this.c.currentTime; if (t - (this.ambT || 0) < .1) return; this.ambT = t; const v = (n, x) => this.nappes[n]?.gain.setTargetAtTime(x, t, .3), bois = clamp((p.z - 8) / 50); let f = 0; for (const [x, y, z, k] of feux) f = Math.max(f, k / (1 + ((p.x - x) ** 2 + (p.z - z) ** 2 + Math.max(0, y - 2) ** 2) * .16));
-    v('foret', .20 + .80 * bois); v('vent', .75 - .45 * bois); v('feu', Math.min(.9, f)); v('riviere', 1.1 / (1 + Math.pow(Math.abs(p.z - 30) / 9, 2))); this.revG.gain.setTargetAtTime(.10 + .16 * (1 - bois), t, .3);
+    v('feu', Math.min(.9, f)); if (lieu !== 'monde') { const [a, b, c] = { anciens: [.95, .34, .13], crypte: [0, .30, .42], cimes: [0, 1.15, .16] }[lieu]; v('foret', a); v('vent', b); v('riviere', 0); this.revG.gain.setTargetAtTime(c, t, .3); return; }
+    v('foret', .20 + .80 * bois); v('vent', .75 - .45 * bois); v('riviere', 1.1 / (1 + Math.pow(Math.abs(p.z - 30) / 9, 2))); this.revG.gain.setTargetAtTime(.10 + .16 * (1 - bois), t, .3);
   }
   /** Bruit filtré avec enveloppe. */
   souffler(t, d, f0, f1, vol, type = 'bandpass', q = 1, rev = 0) { vol *= 1.5; const c = this.c, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.bruit; s.loop = true; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .003); g.gain.exponentialRampToValueAtTime(.0008, t + d); s.connect(b).connect(g).connect(this.g); if (rev) { const r = c.createGain(); r.gain.value = rev; g.connect(r).connect(this.rev); } s.start(t, Math.random()); s.stop(t + d + .05); }
@@ -57,9 +58,32 @@ export class Son {
   souffle(k) { if (this.ok()) this.souffler(this.T, .11, 900, 1700, .18 * k, 'bandpass', 1.4); }
   elan(d) { if (this.ok()) this.souffler(this.T + d * .7, .16, 420, 1100, .22, 'bandpass', 1.4); }
   /** Voix d'un adversaire vaincu : grave pour les grands. */
-  cri(k) { if (this.ok()) { this.criT = this.T + 1; this.jouer('mort', .34, (k === 'colosse' ? .66 : k === 'chef' ? .74 : k === 'archer' ? .96 : .86) * rnd(.96, 1.04), .5); } }
+  cri(k) { if (this.ok()) { this.criT = this.T + 1; this.jouer('mort', .34, ({ colosse: .66, gardien: .52, chef: .74, conjureur: .80, archer: .96, spectre: 1.18 }[k] || .86) * rnd(.96, 1.04), .5); } }
   charge() { if (!this.ok()) return; const t = this.T; this.ton(t, .7, 90, 420, .22, 'triangle', .6); this.souffler(t, .62, 300, 2600, .22, 'bandpass', 1.2, .6); }
   onde() { if (!this.ok()) return; const t = this.T; this.ton(t, 1.1, 88, 24, .95, 'sine', 1); this.souffler(t, .7, 1600, 90, .55, 'lowpass', .7, 1); this.jouer('lourd', .8, .62, 1); }
+  // ---- magie et lames : tout est calculé ici
+  cloche(t, f, v, d = 1.4, rev = 1) { for (const [k, a] of [[1, 1], [2.01, .45], [2.98, .22], [4.17, .10]]) this.ton(t, d / Math.sqrt(k), f * k, f * k * .998, v * a, 'sine', rev); }
+  lameVent(k = 1) { if (!this.ok()) return; const t = this.T; this.souffler(t, .16, 2600, 6200, .13 * k, 'bandpass', 3.2, .25); this.souffler(t, .12, 900, 2100, .12 * k, 'bandpass', 1.4); }
+  lame(k) { if (!this.ok()) return; const t = this.T, f = rnd(2300, 2900); this.jouer('corps', .5 + k * .25, rnd(1.15, 1.3), .3); this.souffler(t, .09, 7200, 3000, .34, 'highpass', .8, .3); for (const [a, v] of [[1, .10], [1.47, .07], [2.09, .045]]) this.ton(t, .28, f * a, f * a * .99, v * (.6 + k * .5), 'triangle', .5); }
+  charge2() { if (this.ok()) this.souffler(this.T, .34, 380, 1500, .34, 'bandpass', 1.1, .2); }
+  ecuOuvre() { if (!this.ok()) return; const t = this.T; this.ton(t, .30, 210, 640, .16, 'sawtooth', .5); this.ton(t, .42, 420, 1270, .10, 'sine', .7); this.souffler(t, .24, 1200, 5200, .12, 'bandpass', 2, .4); }
+  ecuPare(k) { if (!this.ok()) return; const t = this.T; this.ton(t, .34, 520, 130, .30 * k, 'triangle', .6); this.souffler(t, .16, 3800, 700, .30 * k, 'bandpass', 1.1, .5); this.ton(t, .5, 1240, 1180, .06 * k, 'sine', .8); }
+  ecuBrise() { if (!this.ok()) return; const t = this.T; for (let i = 0; i < 7; i++) this.ton(t + i * .035, .3, rnd(1500, 4200), rnd(700, 1500), .07, 'triangle', .7); this.ton(t, .7, 320, 42, .4, 'sawtooth', .6); this.souffler(t, .5, 5200, 400, .4, 'bandpass', .8, .7); }
+  renvoi() { if (!this.ok()) return; const t = this.T; this.cloche(t, 880, .20, 1.1); this.ton(t, .5, 160, 60, .5, 'sine', .5); this.souffler(t, .22, 900, 6000, .30, 'bandpass', 1.2, .7); }
+  incante(d, L = 0) { if (!this.ok()) return; const t = this.T, v = loin(L * .6); this.ton(t, d, 95, 330, .15 * v, 'sawtooth', .7); this.ton(t, d, 141, 498, .11 * v, 'sine', .8); }
+  orbe(L = 0) { if (!this.ok()) return; const t = this.T, v = loin(L * .5); this.ton(t, .42, 620, 150, .24 * v, 'triangle', .7); this.souffler(t, .34, 2200, 500, .22 * v, 'bandpass', 1.4, .5); }
+  trait() { if (!this.ok()) return; const t = this.T; this.ton(t, .30, 1350, 240, .24, 'sawtooth', .5); this.ton(t, .22, 2700, 620, .10, 'square', .4); this.souffler(t, .26, 5200, 900, .30, 'bandpass', 1.1, .5); }
+  impactMagie(L = 0) { if (!this.ok()) return; const t = this.T, v = loin(L * .6); this.ton(t, .4, 260, 55, .5 * v, 'sine', .7); this.souffler(t, .28, 4200, 500, .38 * v, 'bandpass', .9, .7); }
+  disparait(L = 0) { if (!this.ok()) return; const t = this.T, v = loin(L * .6); this.souffler(t, .36, 3600, 260, .30 * v, 'bandpass', 1.6, .8); this.ton(t, .3, 480, 120, .10 * v, 'sine', .8); }
+  appel() { if (this.ok()) this.cloche(this.T, 523, .11, 1.8); }
+  rune() { if (!this.ok()) return; const t = this.T; for (const [d, f] of [[0, 196], [.35, 247], [.7, 294], [1.05, 392]]) this.ton(t + d, 1.0, f, f * 1.004, .11, 'triangle', 1); }
+  eveil(i) { if (!this.ok()) return; const t = this.T; [392, 440, 523][i] && this.cloche(t, [392, 440, 523][i], .24, 2.4); this.ton(t, 1.2, 65, 48, .5, 'sine', 1); }
+  sceau(n) { if (!this.ok()) return; const t = this.T; this.jouer('garde', .6, .7, .5); this.cloche(t, 311 + n * 58, .13, .9); }
+  sceauBrise() { if (!this.ok()) return; const t = this.T; this.jouer('lourd', .8, .7, .9); for (let i = 0; i < 9; i++) this.ton(t + i * .04, .35, rnd(900, 3200), rnd(400, 900), .07, 'triangle', .9); this.ton(t, 1.1, 110, 30, .6, 'sine', 1); }
+  fanal() { if (!this.ok()) return; const t = this.T; this.souffler(t, 1.0, 300, 2400, .42, 'bandpass', .7, .8); this.cloche(t + .06, 587, .15, 2.2); }
+  passage() { if (!this.ok()) return; const t = this.T; for (const [d, f] of [[0, 220], [.16, 330], [.32, 440], [.48, 660]]) this.ton(t + d, 1.6, f, f * 1.003, .10, 'sine', 1); }
+  portail() { if (!this.ok()) return; const t = this.T; this.souffler(t, 1.2, 260, 5200, .34, 'bandpass', 1.0, 1); this.ton(t, 1.2, 80, 520, .22, 'triangle', 1); }
+  don() { if (!this.ok()) return; const t = this.T; for (const [d, f] of [[0, 262], [.22, 330], [.44, 392], [.66, 523], [1.1, 659], [1.1, 784]]) { this.cloche(t + d, f, .13, 2.6); this.ton(t + d, 1.4, f / 2, f / 2, .10, 'triangle', 1); } }
   // ---- arc
   tendre(k) { if (this.ok()) this.souffler(this.T, .06, 500 + 700 * k, 420 + 700 * k, .05, 'bandpass', 7); }
   corde(k, L = 0) { if (!this.ok()) return; const v = (.30 + .45 * k) * loin(L); this.jouer('corde', v, rnd(.94, 1.06), .3); this.souffler(this.T + .02, .22, 2400, 900, .12 * k * loin(L), 'bandpass', 2, .2); }

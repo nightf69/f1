@@ -1,6 +1,6 @@
 // Repères dessinés par-dessus la 3D : qui attaque, d'où vient la flèche, où l'arc vise.
 import * as THREE from 'three';
-const TAU = Math.PI * 2, clamp = THREE.MathUtils.clamp, ROUGE = '#e23a2c', OR = '#e0b04a', VELIN = '#e9dfc8', OMBRE = '#14100dcc';
+const TAU = Math.PI * 2, clamp = THREE.MathUtils.clamp, ROUGE = '#e23a2c', OR = '#e0b04a', VELIN = '#e9dfc8', BLEU = '#7cc8f2', VIOLET = '#b58cf0', OMBRE = '#14100dcc';
 export class Marques {
   constructor(el, C, cam, net = 2) { this.el = el; this.net = net; this.plein = true; this.x = el.getContext('2d'); this.C = C; this.cam = cam; this.v = new THREE.Vector3(); this.f = []; this.k = 0; this.taille(); }
   taille() { this.d = Math.min(this.net, devicePixelRatio || 1); this.w = innerWidth; this.h = innerHeight; this.el.width = this.w * this.d; this.el.height = this.h * this.d; this.u = clamp(Math.min(this.w * .0112, this.h * .0195), 9, 30); }
@@ -17,8 +17,10 @@ export class Marques {
     for (const e of C.E) {
       if (!e.vivant || e.etat === 'repos') { e.menace = 0; e.visee = 0; continue; } e.menace = Math.max(0, (e.menace || 0) - dt); e.visee = Math.max(0, (e.visee || 0) - dt); if (!e.A.p && !e.menace) e.menace = 0; const h = e.f.headCenter(this.t || (this.t = new THREE.Vector3())), y = h.y; h.y += .34; const p = this.place(h); h.y = y;
       if (e.menace > 0 && e.A.p) { const k = 1 - e.menace / (e.menace0 || 1); p.dehors ? this.pointe(p, u * 2.4, ROUGE) : this.losange(p.x, p.y, u * 1.5, k, ROUGE); }
-      else if (e.visee > 0) p.dehors ? this.pointe(p, u * 1.9, OR) : this.losange(p.x, p.y, u * 1.2, 1 - e.visee / 1.75, OR); else if (p.dehors && e.etat === 'actif' && e.A.pos.distanceTo(P.pos) < 24) this.pointe(p, u * 1.3, VELIN, false);
+      else if (e.visee > 0) p.dehors ? this.pointe(p, u * 1.9, e.S.mage ? VIOLET : OR) : this.losange(p.x, p.y, u * 1.2, 1 - e.visee / (e.visee0 || 1.75), e.S.mage ? VIOLET : OR); else if (p.dehors && e.etat === 'actif' && e.A.pos.distanceTo(P.pos) < 24) this.pointe(p, u * 1.3, VELIN, false);
     }
+    // objectif de la quête : où il est, et à combien de mètres
+    const o = this.objectif; if (o && !C.enCombat && P.arcT < .5) { const c = o.vu || o, d = Math.hypot(c.x - P.pos.x, c.z - P.pos.z); if (d > 3.2) { const p = this.place(this.o2 = (this.o2 || new THREE.Vector3()).set(c.x, c.y + (o.vu ? .9 : 1.9), c.z)); if (p.dehors) this.pointe(p, u * 1.7, BLEU); else { this.losange(p.x, p.y, u * .95, 1, BLEU); g.font = `600 ${u * 1.7}px Grenze, serif`; g.textAlign = 'center'; g.lineWidth = u * .35; g.strokeStyle = OMBRE; g.strokeText(`${Math.round(d)} m`, p.x, p.y + u * 3); g.fillStyle = VELIN; g.fillText(`${Math.round(d)} m`, p.x, p.y + u * 3); } } }
     // flèche en vol : un cercle se referme sur le tireur, puis il est trop tard
     for (const f of this.f) { f.t -= dt; if (f.t < -.05 || !f.e.f) { f.fin = true; continue; } const p = this.place(f.e.f.headCenter(new THREE.Vector3())); if (p.dehors) this.pointe(p, u * 2.4, ROUGE); this.plein = true; g.beginPath(); g.arc(p.x, p.y, u * (1.2 + 5 * Math.max(0, f.t / f.t0)), 0, TAU); g.lineWidth = u * .28; g.strokeStyle = ROUGE; g.stroke(); } this.f = this.f.filter(f => !f.fin);
     // visée

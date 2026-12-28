@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Rôdeur : ta caméra te met dans l'aventure</title>
-<meta name="description" content="Un jeu de combat en 3D à la troisième personne, dans le navigateur. La caméra lit tes bras : balance-les pour marcher, boxe pour te battre, bande un arc pour tirer.">
+<meta name="description" content="Un jeu de combat en 3D à la troisième personne, dans le navigateur. La caméra lit tes bras : balance-les pour marcher, boxe pour te battre, bande un arc pour tirer. Trois quêtes donnent des lames elfiques, un bouclier d'énergie et un trait de lumière.">
 <meta name="theme-color" content="#14100d">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%2314100d'/><path d='M16 4c-6 3-9 9-9 17l5 6h8l5-6c0-8-3-14-9-17z' fill='%23e9dfc8'/><path d='M16 10c-3 2-5 6-5 11l5 4 5-4c0-5-2-9-5-11z' fill='%2314100d'/><path d='M7 27h18v2H7z' fill='%23a81d16'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%2314100d'/><path d='M16 4c-6 3-9 9-9 17l5 6h8l5-6c0-8-3-14-9-17z' fill='%23a4443a'/><path d='M16 10c-3 2-5 6-5 11l5 4 5-4c0-5-2-9-5-11z' fill='%2314100d'/><path d='M7 27h18v2H7z' fill='%23a81d16'/></svg>">
 <link rel="stylesheet" href="style.css">
 <link rel="modulepreload" href="js/main.js"><link rel="modulepreload" href="vendor/three/three.module.js">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
@@ -23,16 +23,13 @@
 <section id="titre" class="ecran">
   <div class="colonne">
     <h1 class="logo">Rôdeur</h1>
-    <p class="intro">La caméra lit tes bras. Balance-les et le rôdeur marche, boxe et il se bat, bande un arc et il tire.</p>
+    <p class="intro">Balance les bras et le rôdeur marche, boxe et il se bat, bande un arc et il tire. Trois quêtes lui donnent des lames, un écu d'énergie et un trait de lumière.</p>
     <fieldset class="choix"><legend>Difficulté</legend>
       <label><input type="radio" name="niveau" value="facile"><span>Facile</span></label>
       <label><input type="radio" name="niveau" value="normal" checked><span>Normal</span></label>
       <label><input type="radio" name="niveau" value="difficile"><span>Difficile</span></label>
     </fieldset>
-    <fieldset class="choix" id="departs" hidden><legend>Départ</legend>
-      <label><input type="radio" name="depart" value="debut"><span>Au début</span></label>
-      <label><input type="radio" name="depart" value="suite" checked><span id="t-suite">La place</span></label>
-    </fieldset>
+    <fieldset class="choix" id="departs"><legend><label for="t-scenes">Départ</label></legend><select id="t-scenes"></select></fieldset>
     <div class="boutons">
       <button class="grand" id="b-pc">Jouer avec la caméra du PC</button>
       <button class="grand second" id="b-tel">Jouer avec le téléphone</button>
@@ -48,18 +45,20 @@
     <h2>Comment on joue</h2>
     <p>Mets-toi à deux ou trois mètres de la caméra, visible de la tête aux hanches, avec la lumière devant toi. Balance les bras sur place pour avancer. Pour courir, plie les coudes et accélère. Penche-toi sur le côté pour tourner. Pour reculer, écarte les deux bras de chaque côté, mains basses, et tiens.</p>
     <p>Poings au visage, tu pares. Penche-toi ou baisse-toi pour esquiver : l'adversaire reste ouvert un instant, et c'est là que tes coups font le plus mal. Quand la jauge d'or est pleine, lève les deux bras : une onde renverse tout le monde autour de toi.</p>
+    <p>Trois quêtes donnent chacune un pouvoir. Les lames jumelles sortent toutes seules au combat. L'écu d'énergie s'ouvre quand tu mets les poings au visage : levé juste avant le coup, il renvoie l'attaque. Le trait de lumière part quand tu donnes un coup droit sans personne à portée. Arrive en courant sur un adversaire et frappe : le premier coup le projette.</p>
     <p>Pour l'arc, tends un bras vers l'écran et amène l'autre main à ta joue, coude haut. Bouge le bras tendu pour viser. Écarte la main de la joue d'un coup sec : la flèche part. Si un archer est perché trop haut au-dessus de toi, le rôdeur recule tout seul en bandant l'arc. Si tu tombes, frappe dans le vide pour te relever avant dix.</p>
     <h3>Au clavier</h3>
     <div class="touches">
       <span><kbd>↑</kbd><kbd>←</kbd><kbd>→</kbd><kbd>↓</kbd> marcher, reculer, esquiver en combat</span>
       <span><kbd>S</kbd> reculer, même en combat</span>
       <span><kbd>Maj</kbd> courir, ou frapper au corps</span>
-      <span><kbd>F</kbd><kbd>J</kbd> gauche, droite</span>
+      <span><kbd>F</kbd><kbd>J</kbd> gauche, droite, trait de loin</span>
       <span><kbd>D</kbd><kbd>K</kbd> crochets</span>
       <span><kbd>C</kbd><kbd>N</kbd> uppercuts</span>
-      <span><kbd>Espace</kbd> garde</span>
+      <span><kbd>Espace</kbd> garde, puis écu d'énergie</span>
       <span><kbd>E</kbd> onde, jauge pleine</span>
       <span><kbd>R</kbd> ou clic maintenu : arc</span>
+      <span><kbd>G</kbd> ranger ou sortir les lames</span>
       <span><kbd>Échap</kbd> pause</span>
       <span><kbd>M</kbd> son</span>
     </div>
@@ -87,7 +86,9 @@
 <section id="hud" class="ecran" aria-hidden="true">
   <canvas id="marques"></canvas>
   <div id="cible"><b id="c-nom"></b><div class="vie"><s></s><i id="c-vie"></i></div></div>
-  <div id="moi"><div class="jauge" id="h-jauge"><svg viewBox="0 0 40 40"><path d="M20 3 37 20 20 37 3 20Z"/><path class="p" pathLength="100" d="M20 3 37 20 20 37 3 20Z"/></svg></div><div class="bandes"><div class="vie"><s></s><i id="h-vie"></i></div><div class="souffle"><i id="h-souffle"></i></div></div></div>
+  <div id="moi"><div class="jauge" id="h-jauge"><svg viewBox="0 0 40 40"><path d="M20 3 37 20 20 37 3 20Z"/><path class="p" pathLength="100" d="M20 3 37 20 20 37 3 20Z"/></svg></div><div class="bandes"><div class="vie"><s></s><i id="h-vie"></i></div><div class="souffle"><i id="h-souffle"></i></div><div class="magie"><i id="h-magie"></i></div></div></div>
+  <div id="quete"><b id="q-titre"></b><p id="q-texte"></p></div>
+  <div id="don"><p>Tu as gagné</p><h2 id="d-nom"></h2><p id="d-quoi"></p><p id="d-geste"></p></div>
   <div id="combo"><strong id="k-n">0</strong><span>coups</span></div>
   <div id="mot"></div>
   <div id="grand"></div>
@@ -98,11 +99,13 @@
   <p id="h-alerte"></p>
 </section>
 
+<div id="voile" aria-hidden="true"><b id="v-nom"></b></div>
+
 <section id="perdu" class="ecran"><div class="colonne"><h2 class="logo petit">À terre</h2><p id="p-texte"></p><div class="boutons"><button class="grand" id="b-reprise">Se relever</button><button class="lien" data-accueil>Accueil</button></div><p class="note filme-seul">Lève les deux bras pour reprendre.</p></div></section>
 
 <section id="fin" class="ecran"><div class="colonne"><p class="etape" id="f-quand"></p><h2 class="logo petit">Le château est à toi</h2><div id="f-stats" class="stats"></div><div class="boutons"><button class="grand" id="b-rejouer">Rejouer</button><button class="lien" data-accueil>Accueil</button></div><p class="note filme-seul">Lève les deux bras pour rejouer.</p></div></section>
 
-<section id="pause" class="ecran voile"><div class="panneau"><h2>Pause</h2><div class="boutons"><button class="grand" id="b-reprendre">Reprendre</button><button class="lien" id="b-musique">Couper la musique</button><button class="lien" id="b-son">Couper le son</button><button class="lien" data-accueil>Quitter la partie</button></div><fieldset class="choix"><legend>Image</legend><label><input type="radio" name="image" value="auto" checked><span>Auto</span></label><label><input type="radio" name="image" value="legere"><span>Légère</span></label><label><input type="radio" name="image" value="basse"><span>Simple</span></label><label><input type="radio" name="image" value="moyenne"><span>Belle</span></label><label><input type="radio" name="image" value="haute"><span>Maximale</span></label></fieldset><p class="note" id="mesures"></p><p class="note">Changer l'image recharge la page. La partie reprend au début de la dernière scène atteinte.</p></div></section>
+<section id="pause" class="ecran voile"><div class="panneau"><h2>Pause</h2><div id="pouvoirs"></div><div class="boutons"><button class="grand" id="b-reprendre">Reprendre</button><button class="lien" id="b-musique">Couper la musique</button><button class="lien" id="b-son">Couper le son</button><button class="lien" data-accueil>Quitter la partie</button></div><fieldset class="choix"><legend>Image</legend><label><input type="radio" name="image" value="auto" checked><span>Auto</span></label><label><input type="radio" name="image" value="legere"><span>Légère</span></label><label><input type="radio" name="image" value="basse"><span>Simple</span></label><label><input type="radio" name="image" value="moyenne"><span>Belle</span></label><label><input type="radio" name="image" value="haute"><span>Maximale</span></label></fieldset><p class="note" id="mesures"></p><p class="note">Changer l'image recharge la page. La partie reprend au début de la dernière scène atteinte.</p></div></section>
 
 <section id="erreur" class="ecran voile"><div class="panneau"><h2 id="e-titre">La caméra ne s'ouvre pas</h2><p id="e-texte"></p><div class="boutons"><button class="grand" id="e-encore">Réessayer</button><button class="lien" data-accueil>Accueil</button></div></div></section>
 

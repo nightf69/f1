@@ -1,6 +1,6 @@
 # Rôdeur
 
-Un jeu de combat en 3D à la troisième personne, dans le navigateur. Une caméra te filme et le rôdeur fait tes gestes : tu balances les bras, il marche ; tu boxes, il se bat ; tu bandes un arc, il tire. Neuf scènes mènent du bois à la cour du château, où le sénéchal attend.
+Un jeu de combat en 3D à la troisième personne, dans le navigateur. Une caméra te filme et le rôdeur fait tes gestes : tu balances les bras, il marche ; tu boxes, il se bat ; tu bandes un arc, il tire. Quinze scènes mènent du bois à la cour du château, où le sénéchal attend. Six d'entre elles forment trois quêtes, et chaque quête donne un pouvoir.
 
 ## Jouer
 
@@ -9,11 +9,21 @@ Un jeu de combat en 3D à la troisième personne, dans le navigateur. Une camér
 3. Place-toi à deux ou trois mètres de la caméra, visible de la tête aux hanches, avec une lumière devant toi.
 4. Suis l'échauffement, un geste à la fois. Lève les deux bras pour le passer.
 
-Le jeu garde la dernière scène atteinte : l'accueil propose d'y repartir.
+Le jeu garde la dernière scène atteinte : l'accueil la propose au départ. La même liste ouvre toutes les autres, avec les pouvoirs qu'on a normalement en y arrivant.
+
+## Les quêtes et les pouvoirs
+
+La première commence après le camp : une colonne de lumière mène à la forêt des Veilleurs. Il faut réveiller trois pierres levées, gardées, puis battre un gardien de pierre au milieu de son cercle. Sa peau arrête presque tout. Il s'ouvre après chacune de ses attaques, et bien plus longtemps si tu l'as esquivée ; il devient alors orange. Sur l'autel t'attendent les lames jumelles, deux sabres elfiques. Elles sortent toutes seules au combat, touchent 40 cm plus loin et font 35 % de dégâts en plus. Un crochet fauche aussi les voisins.
+
+La deuxième descend dans la nécropole, après la rue haute. Quatre sceaux rouges ferment la grille du fond : les coups les brisent, les flèches aussi. Le sanctuaire garde l'écu d'énergie, un bouclier de lumière qui s'ouvre avec la garde et arrête coups, flèches et orbes tant que la barre bleue n'est pas vide. Levé dans le dernier tiers de seconde avant l'impact (la dernière demi-seconde avec la caméra), il renvoie l'attaque. À vide, il se brise et manque pendant deux secondes et demie.
+
+La troisième monte aux crêtes, après la place. Trois flèches allument trois fanaux, puis un conjureur attend dans l'observatoire. Il donne le trait de lumière : un coup droit sans personne à portée de poing lance une boule d'énergie, jusqu'à 24 mètres, pour un cinquième de la barre bleue.
+
+Une défaite pendant une quête ramène à la dernière étape. Les autres scènes recommencent au début.
 
 ## Les gestes
 
-Balance les bras le long du corps pour marcher. Plie les coudes et accélère pour courir. Le rôdeur suit le chemin tout seul ; penche-toi sur le côté pour le quitter. Pour reculer, écarte les deux bras de chaque côté, mains basses, et tiens la pose.
+Balance les bras le long du corps pour marcher. Plie les coudes et accélère pour courir. Un coup donné en arrivant en courant est une charge : le rôdeur finit sa course, frappe plus fort et projette l'adversaire. Le rôdeur suit le chemin tout seul ; penche-toi sur le côté pour le quitter. Pour reculer, écarte les deux bras de chaque côté, mains basses, et tiens la pose.
 
 Le combat reprend les règles du jeu de boxe. Poings près du visage, tu pares. Penche-toi contre un coup droit ou un uppercut, baisse-toi contre un crochet : l'adversaire reste ouvert une seconde et tes coups font 65 % de dégâts en plus. Un losange rouge se remplit au-dessus de celui qui va frapper. Après trois coups qui touchent, un crochet ou un uppercut projette l'adversaire et renverse ceux de derrière.
 
@@ -23,7 +33,7 @@ Chaque coup porté, paré ou esquivé remplit la jauge d'or. Pleine, lève les d
 
 ## Au clavier
 
-Les flèches font marcher, flèche bas fait reculer sans se retourner, Maj fait courir, la souris tourne la caméra. En combat, les flèches esquivent et S recule. F et J donnent les droites, D et K les crochets, C et N les uppercuts, Maj vise le corps, Espace pare, E lance l'onde. Garde le clic gauche ou R enfoncé pour tendre l'arc, relâche pour tirer. Échap met en pause, M coupe le son.
+Les flèches font marcher, flèche bas fait reculer sans se retourner, Maj fait courir, la souris tourne la caméra. En courant, frappe à quelques mètres d'un adversaire pour le charger. En combat, les flèches esquivent et S recule. F et J donnent les droites, D et K les crochets, C et N les uppercuts, Maj vise le corps, Espace pare et ouvre l'écu, E lance l'onde, G range les lames. F ou J, de loin, lance le trait. Garde le clic gauche ou R enfoncé pour tendre l'arc, relâche pour tirer. Échap met en pause, M coupe le son.
 
 ## Ce que voit la caméra
 
@@ -47,7 +57,7 @@ Si l'accueil prévient que la 3D est calculée sans la carte graphique, active l
 
 `?lecture=CPU-lite` force la lecture du corps sur le processeur, utile si la carte graphique pose problème. Autres valeurs : `GPU-full`, `GPU-lite`, `CPU-full`.
 
-`?scene=3` commence à la scène voulue, de 0 à 8.
+`?scene=necropole` commence à la scène voulue. Les noms sont `bois`, `camp`, `veilleurs`, `cercle`, `pont`, `porte`, `ruebasse`, `ruehaute`, `necropole`, `sanctuaire`, `place`, `cretes`, `observatoire`, `marches` et `cour`. Un numéro de 0 à 14 marche aussi.
 
 ## Lancer en local
 
@@ -61,9 +71,9 @@ Puis ouvre http://localhost:8000. La caméra du téléphone exige une adresse en
 
 ## Le code
 
-`js/main.js` tient les écrans, les entrées et la boucle. `rendu.js` fait l'image, `monde.js` le décor, `perso.js` et `anim.js` les personnages et leurs mouvements, `arc.js` l'arc, les flèches et la cape. `combat.js` contient les règles et les adversaires, `niveau.js` les neuf scènes, `camera.js` les cadrages, `marques.js` les repères dessinés sur l'image. `reglage.js` choisit la qualité d'image. `pose.js` ouvre la webcam, `detect.js` transforme les points du corps en gestes. `lien.js` relie le téléphone.
+`js/main.js` tient les écrans, les entrées et la boucle. `rendu.js` fait l'image, `monde.js` le décor, `perso.js` et `anim.js` les personnages et leurs mouvements, `arc.js` l'arc, les flèches et la cape. `combat.js` contient les règles et les adversaires, `magie.js` l'énergie, l'écu, le trait et les lanceurs d'orbes, `pouvoirs.js` le dessin des lames, de l'écu, des orbes et des repères de quête, `niveau.js` les quinze scènes et les quêtes, `camera.js` les cadrages, `marques.js` les repères dessinés sur l'image. `reglage.js` choisit la qualité d'image. `pose.js` ouvre la webcam, `detect.js` transforme les points du corps en gestes. `lien.js` relie le téléphone.
 
-`outils/` contient les scripts qui ont fabriqué les personnages, le décor et les sons, et le banc d'essai des gestes (`outils/gestes/`). Le jeu n'en a pas besoin. `outils/alleger.mjs` fabrique les modèles allégés (`modeles/*_leger.glb`). `outils/version_clavier.py` prépare une copie sans caméra, pour les pages qui interdisent la webcam.
+`outils/` contient les scripts qui ont fabriqué les personnages, le décor et les sons, et le banc d'essai des gestes (`outils/gestes/`). Le jeu n'en a pas besoin. `outils/zones.py` fabrique les trois lieux des quêtes et calcule leur lumière, `outils/teindre.py` recolore la tenue du rôdeur. `outils/alleger.mjs` fabrique les modèles allégés (`modeles/*_leger.glb`). `outils/version_clavier.py` prépare une copie sans caméra, pour les pages qui interdisent la webcam.
 
 ## Sources
 

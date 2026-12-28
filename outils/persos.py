@@ -18,7 +18,7 @@ def corps_heros(v):
     tous(v, [('torso/torso-vshape-incr', .35), ('head/head-invertedtriangular', .35), ('head/head-oval', .35), ('chin/chin-width-decr', .35), ('chin/chin-prominent-incr', .25), ('nose/nose-width1-decr', .35), ('nose/nose-width2-decr', .3), ('nose/nose-width3-decr', .25), ('nose/nose-point-up', .15), ('neck/neck-scale-horiz-incr', .12)])
     deux(v, 'cheek', [('cheek-bones-incr', .55), ('cheek-volume-decr', .45)]); deux(v, 'eyes', [('eye-corner2-up', .55), ('eye-scale-incr', .22)]); deux(v, 'ears', [('ear-shape-pointed', 1.), ('ear-lobe-decr', .5)])
 def tenue_heros(C):
-    """Long manteau clair fendu, capuche à bec, ceinture rouge, cuir sombre et acier."""
+    """Long manteau noir fendu, capuche à bec rouge passé, ceinture rouge, cuir sombre et acier."""
     J = C.J; sh = J['upperarm01.L'][0]; braies_ = braies(C, bas=.34, m=TOILE); C.col = C.union([C.corps] + braies_, 'colbas'); man = manches(C, .011, .40, m=LIN); tr = tronc(C, 'tunique', TUNIQUE, bras=.12, col=.012)
     ju = jupe(C, TUNIQUE, long=lambda a: .30 + .36 * ss(.0, .75, np.abs(np.angle(np.exp(1j * a))) / np.pi) + .10 * np.exp(-((np.abs(np.angle(np.exp(1j * a))) - 2.75) / .30) ** 2), fentes=(-100, 0, 100, 180), evase=.135, cible=11000, nv=32, ouvre=.09); C.jupe = arbre(C.union(ju, 'j'))
     C.sur = C.union([C.lisse] + tr + man, 'sur'); C.surcol = C.sur; cap = capuche(C, CAPE, dos=.30, devant=.15, cote=.080, bec=1.35, pointe=1.25); cacher(C, tr + man, cap[0]); hab = C.union([C.corps] + tr + man + cap, 'hab'); C.dessus = arbre(hab); cei = ceinture(C, h=.062, metal=ACIER) + epauliere(C, 'R', CUIR, 4, 1.14, ACIER)
@@ -35,7 +35,7 @@ def poils_heros(C, rng, x, nx, tri):
 PERSOS = {
  'heros': dict(corps=corps_heros, tenue=tenue_heros, poils=poils_heros, elfe=.030, poings=False, tris=(20000, 76000), muscles=.6, iris=((.10, .30, .28), (.42, .50, .26)), sourcils=1100,
     peau=dict(base=(.520, .310, .212), dark=(.360, .190, .125), red=(.56, .220, .160), lip=(.40, .165, .130), hair=(.050, .028, .016), beard=.55, brow=.9, crane=1., taches=.35, rouge=.45, crasse=.12),
-    couleurs={LIN: (.052, .050, .056), TOILE: (.058, .052, .050), TUNIQUE: (.450, .415, .345), CAPE: (.500, .465, .390), CUIR: (.062, .030, .017), BOTTE: (.046, .025, .015), SEMELLE: (.022, .016, .012), LAITON: (.62, .48, .26), ACIER: (.50, .51, .54), ECHARPE: (.300, .018, .016), BOIS: (.30, .20, .11), PLUME: (.72, .70, .62), 'plume2': (.30, .03, .02), 'broderie': (.62, .55, .42), 'fond': (.165, .014, .014), 'sale': .30, 'boue': .40}),
+    couleurs={LIN: (.052, .050, .056), TOILE: (.058, .052, .050), TUNIQUE: (.036, .031, .030), CAPE: (.262, .098, .080), CUIR: (.062, .030, .017), BOTTE: (.046, .025, .015), SEMELLE: (.022, .016, .012), LAITON: (.62, .48, .26), ACIER: (.50, .51, .54), ECHARPE: (.300, .018, .016), BOIS: (.30, .20, .11), PLUME: (.72, .70, .62), 'plume2': (.30, .03, .02), 'broderie': (.62, .55, .42), 'fond': (.165, .014, .014), 'sale': .30, 'boue': .40}),
 }
 
 # ================================================================== les brigands
