@@ -8,7 +8,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rnd = (a, b) => a
 export const SCENES = [
   { id: 'bois', nom: 'Le bois', z: 97, mur: 79, point: [-1.7, 100], vagues: [[['brigand', 2.1, 82.4, { alerte: 9.5 }], ['brigand', 4.9, 81.2, { alerte: 9.5 }]]] },
   { id: 'camp', nom: 'Le camp', z: 75, mur: 50, point: [4.8, 76.5], vagues: [[['brigand', 2.6, 60.6, { alerte: 9 }], ['brigand', -.9, 63.4, { alerte: 9 }], ['brigand', 5.4, 57.6, { alerte: 9 }]]] },
-  { id: 'veilleurs', terre: 'anciens', quete: 'lames', nom: 'La forêt des Veilleurs', z: 66, point: [0, 69], etapes: [
+  { id: 'veilleurs', terre: 'anciens', quete: 'lames', nom: 'La forêt des Veilleurs', z: 64, point: [0, 67], etapes: [
     { but: 'pierre', i: 0, mur: 34, vague: [['brigand', -4.6, 46, { alerte: 10 }], ['brigand', -1.4, 45, { alerte: 10 }]] },
     { but: 'pierre', i: 1, mur: 17, point: [-3.4, 38.5], vague: [['lame', -.4, 27, { alerte: 11 }], ['archer', 1.4, 19.5, { alerte: 20 }]] },
     { but: 'pierre', i: 2, mur: 2, point: [-.2, 22], vague: [['spectre', 2.2, 5.6, { alerte: 17 }], ['brigand', 1.2, 12.6, { alerte: 11 }], ['brigand', 3.4, 11, { alerte: 11 }]] }] },
@@ -24,7 +24,7 @@ export const SCENES = [
     { but: 'combat', texte: 'Bats les gardiens du sanctuaire', mur: -34.5, vague: [['lame', -2, -28.6, { alerte: 12 }], ['lame', 2, -28.6, { alerte: 12 }], ['spectre', -8.35, -26.2, { haut: 3.65 }]] },
     { but: 'combat', texte: 'Tiens bon', mur: -34.5, point: [0, -22], vague: [['colosse', 0, -33.6, {}], ['spectre', 8.35, -32.8, { haut: 3.65 }], ['spectre', -4.6, -33, {}]] }, { but: 'autel', don: 'bouclier', mur: -37.6, point: [0, -26] }] },
   { id: 'place', nom: 'La place', z: -54, mur: -83, point: [0, -52.5], vagues: [[['brigand', -4.5, -66, { alerte: 13 }], ['brigand', 4.6, -66.5, { alerte: 13 }], ['lame', 0, -63, { alerte: 13 }]], [['lame', -13, -61, {}], ['brigand', 13, -62, {}], ['archer', 8, -76, {}], ['spectre', -8, -77, {}]], [['colosse', 0, -78, {}], ['brigand', -11, -72, {}], ['spectre', 9, -74, {}]]] },
-  { id: 'cretes', terre: 'cimes', quete: 'trait', nom: 'Les crêtes', z: 64, point: [0, 69], etapes: [
+  { id: 'cretes', terre: 'cimes', quete: 'trait', nom: 'Les crêtes', z: 61.5, point: [-.1, 65.2], etapes: [
     { but: 'combat', texte: 'Passe le pont', mur: 9.4, vague: [['brigand', -1.8, 45, { alerte: 11 }], ['lame', -.4, 22, { alerte: 12 }], ['archer', .6, 13, { alerte: 26 }]] },
     { but: 'fanaux', mur: -11.2, point: [0, 12], vague: [['brigand', -3.6, -4.4, { alerte: 13 }], ['brigand', 3.6, -4.4, { alerte: 13 }]], suites: { 1: [['spectre', -6, -5.4, {}], ['lame', 5, -6, {}]], 2: [['colosse', 0, -9, {}], ['spectre', 6, 3, {}]] } }] },
   { id: 'observatoire', terre: 'cimes', quete: 'trait', nom: 'L’observatoire', z: -25.4, point: [0, -15], etapes: [

@@ -141,7 +141,7 @@ let passage = false; const attendre = ms => new Promise(r => setTimeout(r, ms)),
 /** Fondu au noir, chargement du lieu s'il manque, puis la scène. */
 async function passer(i, reprise = false, sec = false) {
   if (passage) return; passage = true; noir(true, SCENES[i].nom); if (!sec) son.portail(); await attendre(sec ? 80 : 620);
-  try { await M.ouvrir(terreDe(i)); } catch (e) { console.error(e); passage = false; noir(false); accueil(); erreur('Le lieu ne se charge pas', 'La connexion a lâché pendant le téléchargement. La scène est gardée : réessaie depuis l’accueil.', accueil); return; }
+  try { await M.ouvrir(terreDe(i)); } catch (e) { console.error(e); passage = false; noir(false); liberer(); erreur('Le lieu ne se charge pas', 'La connexion a lâché pendant le téléchargement. Ta partie est gardée.', () => { ecran('jeu'); passer(i, reprise, true); capturer(); }); return; }
   cine = 0; if (ou() !== 'jeu' && ou() !== 'pause') { passage = false; noir(false); return; } debuter(i, reprise); for (let k = 0; k < 3; k++) { const p = enPause; enPause = false; tour(1 / 60); enPause = p; image(1 / 60); await attendre(20); } await attendre(sec ? 60 : 260); passage = false; noir(false);
 }
 /** Le pouvoir gagné : le rôdeur le montre, le texte dit comment s'en servir. */
