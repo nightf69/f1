@@ -30,7 +30,7 @@ export class Combat {
   /** io : { son, ecran(evt, data) }. L'écran affiche, le combat ne connaît pas la page. */
   constructor(R, M, P, modeles, io) {
     this.R = R; this.M = M; this.P = P; this.io = io; this.niveau = NIVEAUX.normal; this.E = []; this.T = 0; this.lent = 1; this.gel = 0; this.mode = 'attente'; this.t = 0; this.vP = 0; this.autour = 0; this.mur = -999; this.arriere = 999; this.objets = []; this.zone = null;
-    this.entree = { garde: 0, x: 0, bas: 0, filme: false, v: 0, cap: null, arc: false, tension: 0, pitch: 0, yaw: 0, but: null }; // v négatif : il recule. but : point { x, z } à rejoindre en reculant, commencé arc bandé
+    this.entree = { garde: 0, x: 0, bas: 0, filme: false, v: 0, cap: null, arc: false, tension: 0, pitch: 0, yaw: 0, but: null, aimant: 0 }; // v négatif : il recule. but : point { x, z } à rejoindre en reculant, commencé arc bandé
     this.modeles = modeles; this.buts = []; this.but0 = { f: { world: (k, o) => P.f.world('spine01', o) } }; this.pool = {}; for (const k in SORTES) this.pool[k] = []; this.prevoir({ brigand: 4, archer: 2, colosse: 1, chef: 1 });
     this.arc = new Arc(P, R.scene); this.F = new Fleches(R, M); this.mg = new Magie(this); P.onThud = () => this.auSol(P); P.onPas = (v, c) => io.son?.pas(v, this.surface(P.pos)); P.onGlisse = a => M.pousser(a.pos, .3); this.reset();
   }
@@ -162,7 +162,7 @@ export class Combat {
     const E = this.entree, p = this.P.pos, x = E.but ? E.but.x - p.x : 0, z = E.but ? E.but.z - p.z : 0, l = Math.hypot(x, z); if (E.but && (z < .05 || (E.butT -= dt) < 0)) E.but = null; this.vP += ((E.but ? -2 : 0) - this.vP) * (1 - Math.exp(-9 * dt)); if (E.but) { p.x -= x / l * this.vP * dt; p.z -= z / l * this.vP * dt; }
   }
   decocher(cam) {
-    const P = this.P, k = P.tension; P.tension = 0; if (k < .3 || P.arc < .7) return false; P.recul = 1; const g = P.f.glove('L', V()), c = this.viser(cam, this.entree.filme ? .13 : .035).clone(), L = c.distanceTo(g), v = lerp(30, 52, k), G = 3.2, t = L / v; if (this.verrou) c.addScaledVector(this.verrou.e.v || V(), t * .8); c.y += .5 * G * t * t; const dir = c.sub(g).normalize(); this.F.tirer(g.addScaledVector(dir, .1), dir, v, { heros: true, dg: lerp(13, 32, k), g: G, mur: p => { this.io.son?.fiche(p.distanceTo(P.pos)); this.R.poussiere(p, 3, .2); } }); this.j.st.tires++; this.io.son?.corde(k); this.R.shake = Math.max(this.R.shake, .12); return true;
+    const P = this.P, k = P.tension; P.tension = 0; if (k < .3 || P.arc < .7) return false; P.recul = 1; const g = P.f.glove('L', V()), c = this.viser(cam, this.entree.filme ? .13 : this.entree.aimant || .035).clone(), L = c.distanceTo(g), v = lerp(30, 52, k), G = 3.2, t = L / v; if (this.verrou) c.addScaledVector(this.verrou.e.v || V(), t * .8); c.y += .5 * G * t * t; const dir = c.sub(g).normalize(); this.F.tirer(g.addScaledVector(dir, .1), dir, v, { heros: true, dg: lerp(13, 32, k), g: G, mur: p => { this.io.son?.fiche(p.distanceTo(P.pos)); this.R.poussiere(p, 3, .2); } }); this.j.st.tires++; this.io.son?.corde(k); this.R.shake = Math.max(this.R.shake, .12); return true;
   }
   toucheFleche(f, a, b) {
     const ab = V().copy(b).sub(a), L2 = ab.lengthSq() || 1, pres = c => { const t = clamp(V().copy(c).sub(a).dot(ab) / L2, 0, 1); return V().copy(a).addScaledVector(ab, t); };
