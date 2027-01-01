@@ -37,6 +37,14 @@ Chaque coup porté, paré ou esquivé remplit la jauge d'or. Pleine, lève les d
 
 Au départ, les flèches font marcher, flèche bas fait reculer sans se retourner, Maj fait courir, la souris tourne la caméra. En courant, frappe à quelques mètres d'un adversaire pour le charger. En combat, les flèches esquivent et S recule. F et J donnent les droites, D et K les crochets, C et N les uppercuts, Maj vise le corps, Espace pare et ouvre l'écu, E lance l'onde, G range les lames. F ou J, de loin, lance le trait. Garde le clic gauche ou R enfoncé pour tendre l'arc, relâche pour tirer. M coupe le son.
 
+## À la manette
+
+Branche-la, appuie sur un de ses boutons et choisis « Jouer à la manette ». L'écran affiche les boutons sous le nom que leur donne ta marque (Xbox, PlayStation ou Nintendo). Les noms ci-dessous sont ceux d'une Xbox.
+
+Le stick gauche fait marcher, plus ou moins vite, et esquive en combat. Le stick droit tourne la caméra et vise. RB ou un clic du stick gauche fait courir. X et Y donnent la gauche et la droite, A le crochet, B l'uppercut, RB tenu vise le corps. LB pare et ouvre l'écu, LT lance l'onde. Garde RT enfoncé pour tendre l'arc, relâche pour tirer. La flèche bas recule en plein combat, la flèche haut range les lames. Un clic du stick droit remet la caméra derrière le rôdeur, Menu met en pause.
+
+Le clavier reste actif pendant la partie, et les conseils suivent celui des deux qui a servi en dernier. Il faut une manette que le navigateur range dans la disposition « standard » ; si la page dit ne pas connaître ses boutons, essaie Chrome ou Edge.
+
 ## Ce que voit la caméra
 
 L'image reste dans l'appareil qui filme. Avec le téléphone, seules les positions de treize points du corps partent vers le PC, en liaison directe. Le service public de PeerJS met les deux appareils en relation au départ. S'il ne répond pas, il reste la caméra du PC.
@@ -73,7 +81,7 @@ Puis ouvre http://localhost:8000. La caméra du téléphone exige une adresse en
 
 ## Le code
 
-`js/main.js` tient les écrans, les entrées et la boucle. `rendu.js` fait l'image, `monde.js` le décor, `perso.js` et `anim.js` les personnages et leurs mouvements, `arc.js` l'arc, les flèches et la cape. `combat.js` contient les règles et les adversaires, `magie.js` l'énergie, l'écu, le trait et les lanceurs d'orbes, `pouvoirs.js` le dessin des lames, de l'écu, des orbes et des repères de quête, `niveau.js` les quinze scènes et les quêtes, `camera.js` les cadrages, `marques.js` les repères dessinés sur l'image. `reglage.js` choisit la qualité d'image. `pose.js` ouvre la webcam, `detect.js` transforme les points du corps en gestes. `touches.js` tient les touches du clavier et leur réglage. `lien.js` relie le téléphone.
+`js/main.js` tient les écrans, les entrées et la boucle. `rendu.js` fait l'image, `monde.js` le décor, `perso.js` et `anim.js` les personnages et leurs mouvements, `arc.js` l'arc, les flèches et la cape. `combat.js` contient les règles et les adversaires, `magie.js` l'énergie, l'écu, le trait et les lanceurs d'orbes, `pouvoirs.js` le dessin des lames, de l'écu, des orbes et des repères de quête, `niveau.js` les quinze scènes et les quêtes, `camera.js` les cadrages, `manette.js` lit la manette et déplace le choix dans les menus, `marques.js` les repères dessinés sur l'image. `reglage.js` choisit la qualité d'image. `pose.js` ouvre la webcam, `detect.js` transforme les points du corps en gestes. `touches.js` tient les touches du clavier et leur réglage. `lien.js` relie le téléphone.
 
 `outils/` contient les scripts qui ont fabriqué les personnages, le décor et les sons, et le banc d'essai des gestes (`outils/gestes/`). Le jeu n'en a pas besoin. `outils/zones.py` fabrique les trois lieux des quêtes et calcule leur lumière, `outils/teindre.py` recolore la tenue du rôdeur. `outils/alleger.mjs` fabrique les modèles allégés (`modeles/*_leger.glb`). `outils/version_clavier.py` prépare une copie sans caméra, pour les pages qui interdisent la webcam.
 
