@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#14100d">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%2314100d'/><path d='M16 4c-6 3-9 9-9 17l5 6h8l5-6c0-8-3-14-9-17z' fill='%23a4443a'/><path d='M16 10c-3 2-5 6-5 11l5 4 5-4c0-5-2-9-5-11z' fill='%2314100d'/><path d='M7 27h18v2H7z' fill='%23a81d16'/></svg>">
 <link rel="stylesheet" href="style.css">
-<link rel="modulepreload" href="js/main.js"><link rel="modulepreload" href="vendor/three/three.module.js">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+<link rel="modulepreload" href="js/main.js"><link rel="modulepreload" href="vendor/three/three.module.js">
 </head>
 <body data-ecran="chargement">
 <canvas id="scene" aria-label="Le jeu en 3D"></canvas>
@@ -57,7 +57,7 @@
   <div class="panneau">
     <h2>À la manette</h2>
     <p id="m-etat" class="etat" role="status"></p>
-    <div class="touches" id="m-touches"></div>
+    <div class="reglage" data-manette id="m-touches"></div>
     <p>Dans les menus, les flèches ou le stick gauche déplacent le choix. Le bouton du bas valide, celui de droite revient en arrière.</p>
     <div class="boutons rang"><button class="grand" id="m-jouer" hidden>Commencer</button><button class="lien" data-retour>Retour</button></div>
   </div>
@@ -107,8 +107,8 @@
     <div class="menu"><div class="boutons"><button class="grand" id="b-reprendre">Reprendre</button><button class="lien" id="b-musique">Couper la musique</button><button class="lien" id="b-son">Couper le son</button><button class="lien" data-accueil>Quitter la partie</button></div><div id="pouvoirs"></div></div>
     <div class="commandes">
       <div class="filme-seul gestes"><h3>Tes gestes</h3><p><span>Marcher</span><span>balance les bras</span></p><p><span>Courir</span><span>coudes pliés, plus vite</span></p><p><span>Tourner, esquiver</span><span>penche-toi</span></p><p><span>Reculer</span><span>bras écartés, mains basses</span></p><p><span>Parer, ouvrir l'écu</span><span>poings au visage</span></p><p><span>Frapper</span><span>directs, crochets, uppercuts</span></p><p><span>Tirer à l'arc</span><span>un bras tendu, l'autre main à la joue, puis lâche</span></p><p><span>Onde, jauge pleine</span><span>lève les deux bras</span></p></div>
-      <div class="manette-seul"><h3>Ta manette</h3><div class="touches" id="pause-manette"></div></div>
-      <div class="clavier-seul reglage"></div>
+      <div class="manette-seul"><div class="reglage" data-manette id="pause-manette"></div><button class="lien" id="p-vers-clavier">Voir les touches du clavier</button></div>
+      <div class="clavier-seul"><div class="reglage"></div><button class="lien" id="p-vers-manette">Voir les boutons de la manette</button></div>
     </div>
   </div>
   <fieldset class="choix"><legend>Image</legend><label><input type="radio" name="image" value="auto" checked><span>Auto</span></label><label><input type="radio" name="image" value="legere"><span>Légère</span></label><label><input type="radio" name="image" value="basse"><span>Simple</span></label><label><input type="radio" name="image" value="moyenne"><span>Belle</span></label><label><input type="radio" name="image" value="haute"><span>Maximale</span></label></fieldset><p class="note" id="mesures"></p><p class="note">Changer l'image recharge la page. La partie reprend au début de la dernière scène atteinte.</p></div></section>
