@@ -33,7 +33,9 @@ Chaque coup porté, paré ou esquivé remplit la jauge d'or. Pleine, lève les d
 
 ## Au clavier
 
-Les flèches font marcher, flèche bas fait reculer sans se retourner, Maj fait courir, la souris tourne la caméra. En courant, frappe à quelques mètres d'un adversaire pour le charger. En combat, les flèches esquivent et S recule. F et J donnent les droites, D et K les crochets, C et N les uppercuts, Maj vise le corps, Espace pare et ouvre l'écu, E lance l'onde, G range les lames. F ou J, de loin, lance le trait. Garde le clic gauche ou R enfoncé pour tendre l'arc, relâche pour tirer. Échap met en pause, M coupe le son.
+Échap met en pause et montre toutes les commandes. Clique sur une touche, appuie sur celle que tu veux : c'est réglé, et le navigateur s'en souvient. Si la touche servait déjà ailleurs, les deux commandes échangent. « Touches d'origine » remet tout comme au départ. La même liste est dans « Comment on joue », à l'accueil.
+
+Au départ, les flèches font marcher, flèche bas fait reculer sans se retourner, Maj fait courir, la souris tourne la caméra. En courant, frappe à quelques mètres d'un adversaire pour le charger. En combat, les flèches esquivent et S recule. F et J donnent les droites, D et K les crochets, C et N les uppercuts, Maj vise le corps, Espace pare et ouvre l'écu, E lance l'onde, G range les lames. F ou J, de loin, lance le trait. Garde le clic gauche ou R enfoncé pour tendre l'arc, relâche pour tirer. M coupe le son.
 
 ## Ce que voit la caméra
 
@@ -71,7 +73,7 @@ Puis ouvre http://localhost:8000. La caméra du téléphone exige une adresse en
 
 ## Le code
 
-`js/main.js` tient les écrans, les entrées et la boucle. `rendu.js` fait l'image, `monde.js` le décor, `perso.js` et `anim.js` les personnages et leurs mouvements, `arc.js` l'arc, les flèches et la cape. `combat.js` contient les règles et les adversaires, `magie.js` l'énergie, l'écu, le trait et les lanceurs d'orbes, `pouvoirs.js` le dessin des lames, de l'écu, des orbes et des repères de quête, `niveau.js` les quinze scènes et les quêtes, `camera.js` les cadrages, `marques.js` les repères dessinés sur l'image. `reglage.js` choisit la qualité d'image. `pose.js` ouvre la webcam, `detect.js` transforme les points du corps en gestes. `lien.js` relie le téléphone.
+`js/main.js` tient les écrans, les entrées et la boucle. `rendu.js` fait l'image, `monde.js` le décor, `perso.js` et `anim.js` les personnages et leurs mouvements, `arc.js` l'arc, les flèches et la cape. `combat.js` contient les règles et les adversaires, `magie.js` l'énergie, l'écu, le trait et les lanceurs d'orbes, `pouvoirs.js` le dessin des lames, de l'écu, des orbes et des repères de quête, `niveau.js` les quinze scènes et les quêtes, `camera.js` les cadrages, `marques.js` les repères dessinés sur l'image. `reglage.js` choisit la qualité d'image. `pose.js` ouvre la webcam, `detect.js` transforme les points du corps en gestes. `touches.js` tient les touches du clavier et leur réglage. `lien.js` relie le téléphone.
 
 `outils/` contient les scripts qui ont fabriqué les personnages, le décor et les sons, et le banc d'essai des gestes (`outils/gestes/`). Le jeu n'en a pas besoin. `outils/zones.py` fabrique les trois lieux des quêtes et calcule leur lumière, `outils/teindre.py` recolore la tenue du rôdeur. `outils/alleger.mjs` fabrique les modèles allégés (`modeles/*_leger.glb`). `outils/version_clavier.py` prépare une copie sans caméra, pour les pages qui interdisent la webcam.
 
